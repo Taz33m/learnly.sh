@@ -1,0 +1,38 @@
+// Builds the website into _site: this folder, plus the example lesson in the real player. node site/build.mjs
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parse } from "../skills/learnly/scripts/format.mjs";
+
+const site = dirname(fileURLToPath(import.meta.url)), skill = join(site, "../skills/learnly"), out = join(site, "../_site"), demo = join(out, "demo");
+const example = join(skill, "examples/linking-tables");
+rmSync(out, { recursive: true, force: true });
+cpSync(site, out, { recursive: true, filter: (f) => !f.endsWith("build.mjs") });
+mkdirSync(join(demo, "audio"), { recursive: true });
+
+const { lesson, problems } = parse(readFileSync(join(example, "lesson.txt"), "utf8"));
+if (problems.length) throw new Error(problems.join("\n"));
+for (const f of readdirSync(join(example, "lesson.audio")).filter((f) => f.endsWith(".mp3"))) cpSync(join(example, "lesson.audio", f), join(demo, "audio", f));
+cpSync(join(skill, "scripts/format.mjs"), join(demo, "format.mjs"));
+const answers = Object.fromEntries(lesson.steps.filter((s) => s.type === "ask").map((s) => [s.id, { ref: s.ref, board: s.refBoard }]));
+const steps = lesson.steps.map((s) => (s.type === "ask" ? { type: "ask", id: s.id, kind: s.kind, prompt: s.prompt } : { ...s, audio: `audio/${String(s.n).padStart(3, "0")}.mp3` }));
+
+// With no agent here, the player lets visitors compare their answer themselves.
+const script = `<script>
+{
+  const lesson = ${JSON.stringify({ id: "demo", title: lesson.title, summary: lesson.summary, course: "Example lesson", ending: "In your own lessons, your agent looks at each answer, shows you what you missed, and brings it back another day.", steps, images: {} }).replaceAll("<", "\\u003c")};
+  const answers = ${JSON.stringify(answers).replaceAll("<", "\\u003c")};
+  window.learnlyDemo = async (path, body) => {
+    if (path.startsWith("lesson")) return lesson;
+    if (path === "answer") return { answer: body.q, agent: false };
+    if (path === "reveal") return answers[body.answer];
+    if (path === "self") return { outcome: body.got ? "right" : "missed" };
+    return {};
+  };
+  addEventListener("DOMContentLoaded", () => { const home = document.getElementById("home"); home.href = "../"; home.textContent = "Back to Learnly"; });
+}
+</script>
+`;
+const page = readFileSync(join(skill, "player/index.html"), "utf8");
+writeFileSync(join(demo, "index.html"), page.replace("<title>Learnly</title>", "<title>Example lesson | Learnly</title>").replace('<script type="importmap">', () => script + '<script type="importmap">'));
+console.log("Built _site");

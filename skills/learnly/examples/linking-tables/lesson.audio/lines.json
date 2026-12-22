@@ -1,0 +1,78 @@
+{
+ "001.mp3": [
+  "am_michael",
+  "Picture the front desk of a small library. Someone walks up holding three books. What does the computer need to remember?"
+ ],
+ "002.mp3": [
+  "af_kore",
+  "Who they are, and which books they took?"
+ ],
+ "003.mp3": [
+  "am_michael",
+  "Exactly. Two kinds of things, so two boxes. Each box is called an entity, and the facts inside it are its attributes."
+ ],
+ "004.mp3": [
+  "af_kore",
+  "So can I just write the book titles inside the member box and be done?"
+ ],
+ "005.mp3": [
+  "am_michael",
+  "Try it. She has three books today and twenty next year. How many title slots do you put in the box?"
+ ],
+ "006.mp3": [
+  "af_kore",
+  "I'd never pick the right number. Okay, that breaks."
+ ],
+ "007.mp3": [
+  "am_michael",
+  "So keep two boxes and draw a line between them. The line is the relationship. Each end of the line answers one question, how many?"
+ ],
+ "008.mp3": [
+  "am_michael",
+  "Read it from the left. One member can borrow how many books? Maybe none, maybe lots. That is a ring for zero, and a crow's foot for many."
+ ],
+ "009.mp3": [
+  "af_kore",
+  "And from the right, one physical book is out with one member at a time. So that end is just a one?"
+ ],
+ "010.mp3": [
+  "am_michael",
+  "Yes, and it could be sitting on the shelf with nobody. So it is zero or one. A ring and a single dash. Now you do one."
+ ],
+ "011.mp3": [
+  "am_michael",
+  "A class has students in it. A student takes several classes. Here are the two boxes. Draw the line between them, and mark how many at each end."
+ ],
+ "012.mp3": [
+  "af_kore",
+  "I would have put many on just one side, because I was only thinking about me and my classes."
+ ],
+ "013.mp3": [
+  "am_michael",
+  "Everyone does that. The cure is to read the line twice, once from each box. Two sentences, two ends."
+ ],
+ "014.mp3": [
+  "af_kore",
+  "So for many on both sides, where do I write the grade? It is not about the student alone, and not about the class alone."
+ ],
+ "015.mp3": [
+  "am_michael",
+  "Great question, and that is the whole reason for the next idea. The grade belongs to the pair. So the pair gets its own box."
+ ],
+ "016.mp3": [
+  "am_michael",
+  "Enrollment sits in the middle. One row says, this student, in this class, earned this grade. It is called a junction table."
+ ],
+ "017.mp3": [
+  "am_michael",
+  "Last one, in words. A shop has orders and products. An order holds many products, and a product appears in many orders. Where would you store the quantity, and why?"
+ ],
+ "018.mp3": [
+  "af_kore",
+  "So my test is, does this fact belong to one thing, or to a pair of things?"
+ ],
+ "019.mp3": [
+  "am_michael",
+  "That is the test. One thing, put it in that thing's box. A pair, give the pair its own box. Close your eyes and say those two sentences back to me."
+ ]
+}

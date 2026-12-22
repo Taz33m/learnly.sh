@@ -1,0 +1,48 @@
+<p align="center"><img src="site/img/logo.svg" width="360" alt="Learnly"></p>
+
+**Learn anything.** Give your AI agent a syllabus or a textbook, and it teaches you. Two hosts talk you through it on a live whiteboard, stop to make you answer, look at what you wrote or drew, and help you fix what you missed.
+
+[**Play the example lesson**](https://taz33m.github.io/learnly.sh/demo/) in your browser, or see [the website](https://taz33m.github.io/learnly.sh/).
+
+[![A lesson in progress](site/img/player.webp)](https://taz33m.github.io/learnly.sh/demo/)
+
+## Set up
+
+Paste this to your agent:
+
+```
+set up https://taz33m.github.io/learnly.sh/setup.md
+```
+
+Or do it yourself: copy `skills/learnly` into `~/.claude/skills/` for Claude Code or `~/.agents/skills/` for Codex. You need [Node](https://nodejs.org) 20 or later and [uv](https://docs.astral.sh/uv/). Then ask:
+
+> Here's my syllabus. Teach me what's due this week.
+
+The first lesson downloads a voice model once, about 340 MB.
+
+## How it works
+
+Learnly is a skill. Your agent writes each lesson as a text file, and Learnly gives it everything else:
+
+- **A player** with two voices and a live Excalidraw whiteboard
+- **Things to draw with**: graphs from equations, LaTeX math, diagrams, and any Excalidraw shape
+- **A way to see its own boards**, so it can fix mistakes before you see them
+- **Your answers**, typed or drawn, and a way to reply on the same board
+- **A review schedule** that brings back what you missed
+
+Lessons, recordings and progress stay on your computer. Your agent's provider sees the files and answers you give it. The whiteboard and math code load from the internet.
+
+AI makes mistakes. If a lesson disagrees with your textbook, trust the book.
+
+## Work on it
+
+```bash
+npm install
+npm test         # the lesson format
+npm run smoke    # plays a whole lesson in a silent Chrome, as both student and tutor
+npm run site     # builds the website into _site
+```
+
+## Credits
+
+Whiteboard by [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT). Math by [MathJax](https://www.mathjax.org) (Apache 2.0). Voices by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT). Website type is [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) (OFL 1.1). Learnly is [MIT licensed](LICENSE).

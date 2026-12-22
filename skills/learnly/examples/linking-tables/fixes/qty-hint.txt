@@ -1,0 +1,1 @@
+A: Try your answer with two orders. One wants three mugs, the other wants ten. Does your box have room for both numbers?

@@ -1,0 +1,4 @@
+A: You connected the right two boxes. Now stand on the student and look across. One student takes how many classes?
+@ circle s color=red ^student
+M: Then I turn around, stand on the class, and ask it again. One class holds how many students?
+@ circle c color=red ^class

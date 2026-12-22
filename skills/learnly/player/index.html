@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learnly</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M12 6h40a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H31L17 60V48h-5a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z' fill='%23c2255c'/%3E%3Cpath d='M15 36c9 1 13-3 17-10s8-9 17-9' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/index.css">
+<script>window.EXCALIDRAW_ASSET_PATH = "https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/";</script>
+<script type="importmap">
+{ "imports": {
+  "react": "https://esm.sh/react@19.0.0",
+  "react/jsx-runtime": "https://esm.sh/react@19.0.0/jsx-runtime",
+  "react-dom": "https://esm.sh/react-dom@19.0.0",
+  "react-dom/client": "https://esm.sh/react-dom@19.0.0/client"
+} }
+</script>
+<style>
+  :root {
+    --bg: #f6f3f1; --panel: #ffffff; --ink: #1d1a1f; --muted: #6f6874; --line: #e7e1dd;
+    --lead: #c2255c; --lead-soft: #fbe7ef; --mate: #1971c2; --now: #fff3c4; --good: #2f7d3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141216; --panel: #1d1a20; --ink: #f1edf3; --muted: #a39cab; --line: #2d2932;
+      --lead: #ff7aa8; --lead-soft: #3a1f2b; --mate: #74b0f0; --now: #3a3320; --good: #7fd08c; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  .app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
+  .app > header, .app > footer { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); flex-wrap: wrap; }
+  .app > header { border-bottom: 1px solid var(--line); } .app > footer { border-top: 1px solid var(--line); }
+  h1 { font-size: 16px; margin: 0; } .grow { flex: 1; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  .btn { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 7px 12px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  a.btn { text-decoration: none; color: inherit; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn.on, .btn.main { background: var(--lead); border-color: var(--lead); color: #fff; }
+  @media (prefers-color-scheme: dark) { .btn.on, .btn.main { color: #1d1a20; } }
+  .btn:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--mate); outline-offset: 2px; }
+  main { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
+  .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .board { position: relative; flex: 1; min-height: 0; }
+  #board { position: absolute; inset: 0; }
+  .cover { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; text-align: center;
+    padding: 24px; background: color-mix(in srgb, var(--bg) 88%, transparent); overflow: auto; }
+  .cover h2 { margin: 0; font-size: 26px; text-wrap: balance; } .cover p { margin: 0; color: var(--muted); max-width: 52ch; }
+  .cover .btn { font-size: 16px; padding: 10px 20px; }
+  .side { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .lines { overflow-y: auto; padding: 12px; flex: 1 1 0; min-height: 0; }
+  .l { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 14px; width: 100%; text-align: left; border: 0; background: none; cursor: pointer; }
+  .l:hover { background: var(--bg); } .l.now { background: var(--now); }
+  .who { font-weight: 700; font-size: 12px; padding-top: 2px; overflow-wrap: anywhere; } .A .who { color: var(--lead); } .M .who { color: var(--mate); }
+  .l.ask { background: var(--lead-soft); } .l.ask .who { color: var(--lead); }
+  .ask-panel { border-bottom: 1px solid var(--line); border-top: 3px solid var(--lead); padding: 14px 16px 16px; display: grid; gap: 12px; flex: 0 1 auto; max-height: 75%; overflow: auto; }
+  .ask-panel h2 { margin: 0; font-size: 17px; } .ask-panel .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .ask-panel textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); }
+  .ask-panel fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 12px; flex-wrap: wrap; } .ask-panel legend { float: left; margin-right: 12px; color: var(--muted); }
+  .say { font-size: 16px; } .say.right { color: var(--good); font-weight: 600; } .muted { color: var(--muted); }
+  .app > footer input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--lead); }
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); width: min(520px, 92vw); padding: 20px; } dialog::backdrop { background: #0006; }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; } .host { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; margin: 12px 0; }
+  .host input, .host select { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; background: var(--bg); }
+  .shelf { display: grid; gap: 8px; width: min(560px, 100%); } .shelf a { display: flex; justify-content: space-between; gap: 12px; text-align: left; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  /* Keep the board clear: the pen works without the style panel */
+  .excalidraw .App-menu__left, .excalidraw .default-sidebar-trigger, .excalidraw .HintViewer { display: none !important; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 46vh; }
+    .app > header, .app > footer { flex-wrap: nowrap; padding: 8px 12px; }
+    #course, #voices, #follow { display: none; }
+    h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tools { flex-wrap: nowrap; }
+    .app > header { gap: 6px; } .tools { gap: 6px; } .app > header .btn { padding: 6px 9px; font-size: 13px; }
+    .app > footer input[type=range] { flex-basis: 40px; } #rate { padding: 7px 6px; }
+    .side { border-left: 0; border-top: 1px solid var(--line); }
+    .ask-panel { max-height: none; flex: 1; align-content: start; } .ask-panel:not([hidden]) + .lines { display: none; }
+    .ask-panel textarea { min-height: 60px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 id="title">Learnly</h1><span class="muted" id="course"></span><span class="grow"></span>
+    <span class="tools" id="tools" hidden>
+    <button class="btn" id="voices">Voices</button>
+    <button class="btn on" id="follow" aria-pressed="true">Auto camera</button>
+    <button class="btn" id="clear">Clear my drawing</button>
+    <a class="btn" href="./" id="home">All lessons</a>
+    </span>
+  </header>
+  <main>
+    <section class="stage">
+      <div class="board"><div id="board"></div><div class="cover" id="cover"><p>Loading the whiteboard…</p></div></div>
+    </section>
+    <aside class="side">
+      <section class="ask-panel" id="ask" aria-live="polite" hidden></section>
+      <div class="lines" id="lines" aria-label="Transcript"></div>
+    </aside>
+  </main>
+  <footer id="controls" hidden>
+    <button class="btn main" id="play" disabled>Play</button>
+    <input type="range" id="pos" min="0" value="0" aria-label="Position in the lesson">
+    <span class="muted" id="count"></span>
+    <select class="btn" id="rate" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+  </footer>
+</div>
+<dialog id="voiceBox">
+  <h2>Voices</h2>
+  <p class="muted" id="voiceNote"></p>
+  <label><input type="checkbox" id="robot"> Use my computer's built-in voices for lines with no recording. They can sound robotic.</label>
+  <div class="host"><input data-name="A" aria-label="Lead host's name"><select data-voice="A" aria-label="Lead host's voice"></select><button class="btn" data-try="A">Listen</button></div>
+  <div class="host"><input data-name="M" aria-label="Classmate's name"><select data-voice="M" aria-label="Classmate's voice"></select><button class="btn" data-try="M">Listen</button></div>
+  <form method="dialog"><button class="btn main">Done</button></form>
+</dialog>
+<script type="module">
+import React from "react";
+import { createRoot } from "react-dom/client";
+import * as ExcalidrawLib from "https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/index.js?external=react,react-dom";
+import { layout, textW, textH, wrap } from "./format.mjs";
+const { Excalidraw, convertToExcalidrawElements, exportToBlob, exportToCanvas, CaptureUpdateAction } = ExcalidrawLib;
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k != null)); return e; };
+const fill = (box, ...kids) => box.replaceChildren(...kids.filter((k) => k != null && k !== false));
+const store = (k, v) => { try { localStorage.setItem("learnly:" + k, JSON.stringify(v)); } catch {} };
+const recall = (k, d) => { try { return JSON.parse(localStorage.getItem("learnly:" + k)) ?? d; } catch { return d; } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function api(path, body) {
+  if (window.learnlyDemo) return window.learnlyDemo(path, body); // the website plays a lesson with no server
+  const r = await fetch(path, body ? { method: "POST", body: JSON.stringify(body) } : {});
+  const data = await r.json();
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+const INK = { A: "#c2255c", M: "#1971c2" };
+const C = { black: "#1e1e1e", red: "#e03131", green: "#2f9e44", blue: "#1971c2", orange: "#f08c00",
+  violet: "#6741d9", pink: "#c2255c", grey: "#868e96", teal: "#0c8599", yellow: "#f59f00" };
+const FILL = { black: "#f1f3f5", red: "#ffe3e3", green: "#d3f9d8", blue: "#d0ebff", orange: "#ffe8cc",
+  violet: "#e5dbff", pink: "#ffdeeb", grey: "#f1f3f5", teal: "#c5f6fa", yellow: "#fff3bf", white: "#ffffff" };
+const MIN_VIEW = { x: 0, y: -80, w: 1150, h: 730 }; // the camera never zooms in tighter than this
+const FONT = 5; // Excalidraw's hand-drawn font
+const NEVER = CaptureUpdateAction ? CaptureUpdateAction.NEVER : undefined;
+const IMAGES = {};
+const names = recall("names", { A: "Adam", M: "Maya" });
+
+let board = null, follow = true, pendingCam = false, roomy = false; // roomy: show the whole board while the student draws
+let host = [], reg = {}, pageKey = null, frameId = null, camTarget = null;
+const hostIds = new Set(), userInk = new Map(), filesSent = new Set(), anims = new Map();
+const cursors = { A: null, M: null };
+let uid = 0;
+const nid = (p) => `${p}-${++uid}`;
+
+// ---------------------------------------------------------------- drawing
+const center = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+function edgePoint(b, toward, gap = 6) {
+  const c = center(b), dx = toward.x - c.x, dy = toward.y - c.y;
+  const t = Math.min(dx ? (b.w / 2) / Math.abs(dx) : Infinity, dy ? (b.h / 2) / Math.abs(dy) : Infinity);
+  const len = Math.hypot(dx, dy) || 1;
+  return { x: c.x + dx * t + (dx / len) * gap, y: c.y + dy * t + (dy / len) * gap };
+}
+const seg = (x1, y1, x2, y2, o = {}) => ({ type: o.head ? "arrow" : "line", ...(o.head && { endArrowhead: "arrow", startArrowhead: null }), x: x1, y: y1, width: Math.abs(x2 - x1), height: Math.abs(y2 - y1),
+  points: [[0, 0], [x2 - x1, y2 - y1]], strokeColor: o.color || C.black, strokeWidth: o.width || 2,
+  roughness: o.rough ?? 1, strokeStyle: o.dashed ? "dashed" : "solid" });
+const txt = (text, x, y, size, color, o = {}) => ({ type: "text", x, y, text, fontSize: size, fontFamily: FONT,
+  strokeColor: color || C.black, textAlign: o.align || "left" });
+
+// Crow's foot end at point p, u = unit vector pointing away from the entity box along the line.
+function crowEnd(p, u, code, color) {
+  const n = { x: -u.y, y: u.x }, out = [];
+  const at = (d) => ({ x: p.x + u.x * d, y: p.y + u.y * d });
+  const dash = (d) => { const q = at(d); out.push(seg(q.x - n.x * 11, q.y - n.y * 11, q.x + n.x * 11, q.y + n.y * 11, { color, rough: 0 })); };
+  const many = code.endsWith("N");
+  if (many) {
+    const tip = at(24);
+    for (const s of [-1, 0, 1]) out.push(seg(tip.x, tip.y, p.x + n.x * 12 * s, p.y + n.y * 12 * s, { color, rough: 0 }));
+  } else dash(12);
+  const inner = many ? 36 : 26;
+  if (code.startsWith("0")) {
+    const q = at(inner + 2);
+    out.push({ type: "ellipse", x: q.x - 7, y: q.y - 7, width: 14, height: 14, strokeColor: color, backgroundColor: "#ffffff",
+      fillStyle: "solid", strokeWidth: 2, roughness: 0 });
+  } else dash(inner);
+  return out;
+}
+
+// Line between two entity boxes: p on A's edge, q on B's edge, u = unit vector from A toward B.
+// Both directions give the same segment, so separately drawn ends line up.
+function relGeom(A, B) {
+  const cA = center(A), cB = center(B);
+  // Connect the sides that face each other across the larger gap between the boxes.
+  const gapX = Math.max(B.x - (A.x + A.w), A.x - (B.x + B.w));
+  const gapY = Math.max(B.y - (A.y + A.h), A.y - (B.y + B.h));
+  let p, q;
+  if (gapX >= gapY) {
+    const left = cA.x < cB.x;
+    const lo = Math.max(A.y, B.y), hi = Math.min(A.y + A.h, B.y + B.h), shared = hi - lo > 20;
+    const y = (lo + hi) / 2;
+    p = { x: left ? A.x + A.w : A.x, y: shared ? y : cA.y };
+    q = { x: left ? B.x : B.x + B.w, y: shared ? y : cB.y };
+  } else {
+    const up = cA.y < cB.y;
+    const lo = Math.max(A.x, B.x), hi = Math.min(A.x + A.w, B.x + B.w), shared = hi - lo > 20;
+    const x = (lo + hi) / 2;
+    p = { x: shared ? x : cA.x, y: up ? A.y + A.h : A.y };
+    q = { x: shared ? x : cB.x, y: up ? B.y : B.y + B.h };
+  }
+  const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+  return { p, q, u: { x: (q.x - p.x) / len, y: (q.y - p.y) / len } };
+}
+
+function compile(op) {
+  const color = C[op.color] || null;
+  const b = op.target ? reg[op.target]?.bbox : null;
+  switch (op.op) {
+    case "page": {
+      const frame = { type: "rectangle", id: nid("frame"), x: MIN_VIEW.x, y: MIN_VIEW.y, width: MIN_VIEW.w, height: MIN_VIEW.h,
+        strokeColor: "transparent", backgroundColor: "transparent", locked: true };
+      const title = txt(op.title, 40, 20, 46, C.black);
+      const under = seg(40, 84, 40 + Math.min(textW(op.title, 46), 1500), 84, { color: INK[op.by] || C.pink, width: 3, rough: 2 });
+      return { sk: [frame, title, under], frame: frame.id };
+    }
+    case "box": {
+      const { size, text, bbox } = layout(op), shape = op.shape || "rectangle";
+      return { bbox, sk: [{ type: shape, x: bbox.x, y: bbox.y, width: bbox.w, height: bbox.h,
+        strokeColor: color || C.black, backgroundColor: FILL[op.fill || op.color || "white"] || "#ffffff", fillStyle: "solid",
+        strokeWidth: 2, roughness: 1, roundness: shape === "rectangle" ? { type: 3 } : null,
+        label: { text, fontSize: size, fontFamily: FONT, strokeColor: C.black } }] };
+    }
+    case "text": {
+      const { size, text, bbox } = layout(op);
+      return { bbox, sk: [txt(text, op.x, op.y, size, color || C.black)] };
+    }
+    case "image": {
+      const img = IMAGES[op.name];
+      const w = op.w, h = w * img.h / img.w;
+      return { bbox: { x: op.x, y: op.y, w, h }, files: [op.name],
+        sk: [{ type: "image", x: op.x, y: op.y, width: w, height: h, fileId: op.name, status: "saved" }] };
+    }
+    case "math": {
+      const m = IMAGES[mathKey(op)], size = op.size || 32, w = m.w * size, h = m.h * size;
+      return { bbox: { x: op.x, y: op.y, w, h }, sk: [{ type: "image", x: op.x, y: op.y, width: w, height: h, fileId: mathKey(op), status: "saved" }] };
+    }
+    case "path": {
+      const line = (part, o) => ({ type: "line", x: part[0][0], y: part[0][1], points: part.map(([x, y]) => [x - part[0][0], y - part[0][1]]),
+        width: Math.max(...part.map((p) => p[0])) - Math.min(...part.map((p) => p[0])), height: Math.max(...part.map((p) => p[1])) - Math.min(...part.map((p) => p[1])), roughness: 0, ...o });
+      // Excalidraw restarts its dashes at every point, so a curve made of many points needs its dashes cut here
+      const dashes = (part) => { const out = [[part[0]]]; let left = 14, on = true;
+        for (let i = 1; i < part.length; i++) { let [x, y] = part[i - 1]; const [X, Y] = part[i];
+          for (let d = Math.hypot(X - x, Y - y); d > 0;) { const go = Math.min(d, left), k = go / d; x += (X - x) * k; y += (Y - y) * k; d -= go; left -= go; if (on) out.at(-1).push([x, y]);
+            if (left <= 1e-6) { on = !on; left = on ? 14 : 10; if (on) out.push([[x, y]]); } } }
+        return out.filter((q) => q.length > 1); };
+      const sk = (op.dashed && !op.filled ? op.parts.flatMap(dashes) : op.parts).map((part) => op.filled ? line(part, { strokeColor: "transparent", backgroundColor: color || C.orange, fillStyle: "solid", opacity: 30 })
+        : line(part, { strokeColor: color || C.blue, strokeWidth: op.width || 3 }));
+      const end = op.parts.at(-1).at(-1);
+      if (op.label && !op.filled) sk.push(txt(op.label, end[0] + 10, end[1] - 26, op.size || 26, color || C.blue));
+      const all = op.parts.flat(), x = Math.min(...all.map((p) => p[0])), y = Math.min(...all.map((p) => p[1]));
+      return { sk, bbox: { x, y, w: Math.max(...all.map((p) => p[0])) - x, h: Math.max(...all.map((p) => p[1])) - y } };
+    }
+    case "axes": {
+      const { x, y, w, h, xrange: [x0, x1], yrange: [y0, y1] } = op, col = color || C.black, size = op.size || 22, sk = [];
+      const X = (v) => x + ((v - x0) / (x1 - x0)) * w, Y = (v) => y + h - ((v - y0) / (y1 - y0)) * h, ox = X(Math.min(x1, Math.max(x0, 0))), oy = Y(Math.min(y1, Math.max(y0, 0)));
+      const marks = (given, a, b) => given === undefined ? [] : String(given).includes(",") ? String(given).split(",").map(Number) // a list, or a step
+        : Array.from({ length: Math.min(60, Math.floor((b - Math.ceil(a / given) * given) / given + 1e-9) + 1) }, (_, k) => Number(((Math.ceil(a / given) + k) * given).toPrecision(6)));
+      const xt = marks(op.xticks, x0, x1), yt = marks(op.yticks, y0, y1);
+      if (op.grid) { for (const v of xt) sk.push(seg(X(v), y, X(v), y + h, { color: "#dee2e6", width: 1, rough: 0 })); for (const v of yt) sk.push(seg(x, Y(v), x + w, Y(v), { color: "#dee2e6", width: 1, rough: 0 })); }
+      sk.push(seg(x, oy, x + w + 14, oy, { color: col, rough: 0, head: 1 }), seg(ox, y + h, ox, y - 14, { color: col, rough: 0, head: 1 }));
+      for (const v of xt) if (v !== 0 || x0 === 0) sk.push(seg(X(v), oy - 5, X(v), oy + 5, { color: col, rough: 0 }), txt(String(v), X(v) - textW(String(v), size - 4) / 2, oy + 9, size - 4, col));
+      for (const v of yt) if (v !== 0) sk.push(seg(ox - 5, Y(v), ox + 5, Y(v), { color: col, rough: 0 }), txt(String(v), ox - 12 - textW(String(v), size - 4), Y(v) - size * 0.55, size - 4, col));
+      if (op.xlabel) sk.push(txt(op.xlabel, x + w - textW(op.xlabel, size), oy + (xt.length ? 34 : 10), size, col));
+      if (op.ylabel) sk.push(txt(op.ylabel, ox - 14, y - 46, size, col));
+      return { sk, bbox: { x, y, w, h } };
+    }
+    case "excalidraw":
+      return { sk: op.elements.map((e) => ({ fontFamily: FONT, ...e })) };
+    case "entity": {
+      const w = op.w || 250, head = 46, rowH = 28, h = head + op.attrs.length * rowH + 14;
+      const col = color || C.black;
+      return { bbox: { x: op.x, y: op.y, w, h }, sk: [
+        { type: "rectangle", x: op.x, y: op.y, width: w, height: h, strokeColor: col, backgroundColor: FILL[op.color || "white"] || "#fff",
+          fillStyle: "solid", strokeWidth: 2, roughness: 1 },
+        txt(op.name, op.x + 14, op.y + 8, 26, col),
+        seg(op.x, op.y + head, op.x + w, op.y + head, { color: col, rough: 0 }),
+        txt(op.attrs.join("\n"), op.x + 14, op.y + head + 6, 20, C.black) ] };
+    }
+    case "arrow": {
+      const A = reg[op.from].bbox, B = reg[op.to].bbox;
+      const p = edgePoint(A, center(B), 8), q = edgePoint(B, center(A), 8);
+      const sk = { type: "arrow", x: p.x, y: p.y, width: Math.abs(q.x - p.x), height: Math.abs(q.y - p.y),
+        points: [[0, 0], [q.x - p.x, q.y - p.y]], strokeColor: color || C.black, strokeWidth: 2, roughness: 1,
+        endArrowhead: "arrow", startArrowhead: op.both ? "arrow" : null, strokeStyle: op.dashed ? "dashed" : "solid" };
+      if (op.label) sk.label = { text: op.label, fontSize: 20, fontFamily: FONT };
+      return { sk: [sk], bbox: { x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), w: Math.abs(q.x - p.x), h: Math.abs(q.y - p.y) } };
+    }
+    case "line":
+      return { bbox: { x: Math.min(op.x1, op.x2), y: Math.min(op.y1, op.y2), w: Math.abs(op.x2 - op.x1), h: Math.abs(op.y2 - op.y1) },
+        sk: [seg(op.x1, op.y1, op.x2, op.y2, { color: color || C.black, width: 3, rough: 1, dashed: op.dashed, head: op.head })] };
+    case "dot": {
+      const sk = [{ type: "ellipse", x: op.x - 8, y: op.y - 8, width: 16, height: 16, strokeColor: color || C.red, backgroundColor: color || C.red, fillStyle: "solid", strokeWidth: 1, roughness: 0 }];
+      if (op.label) {
+        const size = op.size || 26, w = textW(op.label, size), h = textH(op.label, size), at = { left: [op.x - w - 16, op.y - h / 2], right: [op.x + 16, op.y - h / 2], above: [op.x - w / 2, op.y - h - 12], below: [op.x - w / 2, op.y + 12] };
+        sk.push(txt(op.label, ...(at[op.side] || [op.x + 16, op.y - 36]), size, color || C.red));
+      }
+      return { bbox: { x: op.x - 8, y: op.y - 8, w: 16, h: 16 }, sk };
+    }
+    case "rel":
+    case "link": {
+      const g = relGeom(reg[op.a].bbox, reg[op.b].bbox), col = color || C.black;
+      const sk = [seg(g.p.x, g.p.y, g.q.x, g.q.y, { color: col, rough: 1 })];
+      if (op.op === "rel") sk.push(...crowEnd(g.p, g.u, op.endA, col), ...crowEnd(g.q, { x: -g.u.x, y: -g.u.y }, op.endB, col));
+      if (op.verb) {
+        const m = { x: (g.p.x + g.q.x) / 2, y: (g.p.y + g.q.y) / 2 }, horiz = Math.abs(g.u.x) > Math.abs(g.u.y);
+        sk.push(txt(op.verb, horiz ? m.x - textW(op.verb, 22) / 2 : m.x + 14, horiz ? m.y - 34 : m.y - 14, 22, C.grey));
+      }
+      return { sk, bbox: { x: Math.min(g.p.x, g.q.x), y: Math.min(g.p.y, g.q.y), w: Math.abs(g.q.x - g.p.x), h: Math.abs(g.q.y - g.p.y) } };
+    }
+    case "end": {
+      // crow's foot symbols on the end of the at-toward line that touches "at"
+      const g = relGeom(reg[op.at].bbox, reg[op.toward].bbox);
+      const sk = crowEnd(g.p, g.u, op.code, color || C.black);
+      return { sk, bbox: { x: g.p.x - 40, y: g.p.y - 40, w: 80, h: 80 } };
+    }
+    case "circle": {
+      const padX = 22 + b.w * 0.06, padY = 18 + b.h * 0.08;
+      return { sk: [{ type: "ellipse", x: b.x - padX, y: b.y - padY, width: b.w + padX * 2, height: b.h + padY * 2,
+        strokeColor: color || C.red, backgroundColor: "transparent", strokeWidth: 3, roughness: 2 }] };
+    }
+    case "highlight":
+      return { under: op.target, sk: [{ type: "rectangle", x: b.x - 10, y: b.y - 8, width: b.w + 20, height: b.h + 16,
+        strokeColor: "transparent", backgroundColor: FILL[op.color || "yellow"], fillStyle: "solid", roughness: 0, opacity: 90 }] };
+    case "underline":
+      return { sk: [seg(b.x, b.y + b.h + 8, b.x + b.w, b.y + b.h + 8, { color: color || C.red, width: 4, rough: 2 })] };
+    case "note": {
+      const size = op.size || 24, text = wrap(op.text, op.w ? Math.floor(op.w / (size * 0.56)) : 30);
+      const tw = textW(text, size), th = textH(text, size), side = op.side || "below";
+      const x = side === "right" ? b.x + b.w + 20 : side === "left" ? b.x - tw - 20 : b.x + (op.align === "center" ? (b.w - tw) / 2 : 0);
+      const y = side === "below" ? b.y + b.h + 24 : side === "above" ? b.y - th - 26 : b.y + b.h / 2 - th / 2;
+      return { bbox: { x, y, w: tw, h: th }, sk: [txt(text, x, y, size, color || C.red)] };
+    }
+    case "cross":
+      return { sk: [seg(b.x - 6, b.y - 6, b.x + b.w + 6, b.y + b.h + 6, { color: C.red, width: 4, rough: 2 }),
+        seg(b.x - 6, b.y + b.h + 6, b.x + b.w + 6, b.y - 6, { color: C.red, width: 4, rough: 2 })] };
+    case "check": {
+      const x = b.x + b.w + 16, y = b.y + b.h / 2;
+      return { sk: [{ type: "line", x, y, width: 34, height: 28, points: [[0, 0], [11, 13], [34, -15]], strokeColor: C.green,
+        strokeWidth: 5, roughness: 1 }] };
+    }
+    default:
+      return { sk: [] };
+  }
+}
+
+function applyOp(op, animate) {
+  if (op.op === "page") { host = []; reg = {}; pageKey = op.key || "intro"; camTarget = null; }
+  if (op.op === "erase" || op.op === "dim") {
+    const ids = new Set(reg[op.target]?.ids || []);
+    if (op.op === "erase") { host = host.filter((e) => !ids.has(e.id)); delete reg[op.target]; }
+    else host = host.map((e) => ids.has(e.id) ? { ...e, opacity: 25, version: e.version + 1, versionNonce: Math.random() * 1e9 | 0 } : e);
+    return null;
+  }
+  if (op.op === "zoom") { camTarget = op.target === "page" ? null : op.target; if (animate) moveCamera(true); return null; }
+  const out = compile(op);
+  if (!out.sk.length) return null;
+  const els = convertToExcalidrawElements(out.sk.map((s) => ({ ...s, id: s.id || nid(op.op) })), { regenerateIds: false });
+  if (out.under && reg[out.under]) {
+    const firstIdx = host.findIndex((e) => reg[out.under].ids.includes(e.id));
+    host.splice(Math.max(0, firstIdx), 0, ...els);
+  } else host.push(...els);
+  els.forEach((e) => hostIds.add(e.id));
+  if (out.frame) frameId = out.frame;
+  const bbox = out.bbox || { x: Math.min(...els.map((e) => e.x)), y: Math.min(...els.map((e) => e.y)),
+    w: Math.max(...els.map((e) => e.x + e.width)) - Math.min(...els.map((e) => e.x)),
+    h: Math.max(...els.map((e) => e.y + e.height)) - Math.min(...els.map((e) => e.y)) };
+  if (op.id) reg[op.id] = { bbox, ids: els.map((e) => e.id) };
+  if (animate) {
+    const now = performance.now();
+    els.forEach((e) => { anims.set(e.id, { start: now, target: e.opacity ?? 100 }); });
+    host = host.map((e) => anims.has(e.id) && els.includes(e) ? { ...e, opacity: 0 } : e);
+  }
+  return bbox;
+}
+
+// ---------------------------------------------------------------- scene, camera, cursors
+function render(extra = {}) {
+  if (!board) return;
+  const ink = userInk.get(pageKey) || [];
+  const collaborators = new Map();
+  for (const s of ["A", "M"]) if (cursors[s]) collaborators.set(s, { username: names[s], id: s, socketId: s,
+    color: { background: INK[s], stroke: INK[s] }, pointer: { x: cursors[s].x, y: cursors[s].y, tool: "pointer" } });
+  board.updateScene({ elements: [...host, ...ink], collaborators, captureUpdate: NEVER, ...extra });
+  // Excalidraw only starts loading an image file for image elements already in the scene,
+  // so each file is sent once, right after the update that first places it.
+  const missing = [...new Set(host.filter((e) => e.type === "image").map((e) => e.fileId))].filter((n) => !filesSent.has(n));
+  if (missing.length) {
+    missing.forEach((n) => filesSent.add(n));
+    board.addFiles(missing.map((n) => ({ id: n, dataURL: IMAGES[n].url, mimeType: IMAGES[n].type, created: Date.now() })));
+  }
+}
+function moveCamera(animate) {
+  if (!board || !follow) return;
+  const ids = camTarget && reg[camTarget] ? new Set(reg[camTarget].ids) : new Set([frameId]);
+  const els = host.filter((e) => ids.has(e.id));
+  if (els.length) board.scrollToContent(els, { fitToViewport: true, viewportZoomFactor: camTarget ? 0.8 : 0.98, animate, duration: 600 });
+}
+// Grow the invisible camera frame to cover everything on the page; returns true if it grew.
+function fitFrame() {
+  const fi = host.findIndex((e) => e.id === frameId);
+  if (fi < 0) return false;
+  let x0 = MIN_VIEW.x, y0 = MIN_VIEW.y, x1 = MIN_VIEW.x + MIN_VIEW.w, y1 = MIN_VIEW.y + MIN_VIEW.h + (roomy ? 190 : 0);
+  for (const e of host) {
+    if (e.id === frameId || e.isDeleted) continue;
+    // Lines start at their first point and may run up or left from it
+    const xs = e.points ? e.points.map((p) => p[0]) : [0, e.width], ys = e.points ? e.points.map((p) => p[1]) : [0, e.height];
+    x0 = Math.min(x0, e.x + Math.min(...xs)); y0 = Math.min(y0, e.y + Math.min(...ys));
+    x1 = Math.max(x1, e.x + Math.max(...xs)); y1 = Math.max(y1, e.y + Math.max(...ys));
+  }
+  x0 -= 30; y0 -= 80; x1 += 40; y1 += 40;
+  const f = host[fi];
+  if (x0 >= f.x - 1 && y0 >= f.y - 1 && x1 <= f.x + f.width + 1 && y1 <= f.y + f.height + 1) return false;
+  x0 = Math.min(x0, f.x); y0 = Math.min(y0, f.y); x1 = Math.max(x1, f.x + f.width); y1 = Math.max(y1, f.y + f.height);
+  host[fi] = { ...f, x: x0, y: y0, width: x1 - x0, height: y1 - y0, version: f.version + 1, versionNonce: Math.random() * 1e9 | 0 };
+  return true;
+}
+
+function moveCursor(who, bbox) {
+  if (!bbox) return;
+  const to = { x: bbox.x + bbox.w * 0.85, y: bbox.y + bbox.h * 0.8 };
+  const from = cursors[who] || { x: to.x - 80, y: to.y + 60 };
+  cursors[who] = { ...from, anim: { from, to, start: performance.now() } };
+}
+
+function frame(now) {
+  let dirty = false;
+  if (anims.size) {
+    host = host.map((e) => {
+      const a = anims.get(e.id);
+      if (!a) return e;
+      const k = Math.min(1, (now - a.start) / 380);
+      if (k >= 1) anims.delete(e.id);
+      dirty = true;
+      return { ...e, opacity: Math.round(a.target * k), version: e.version + 1, versionNonce: Math.random() * 1e9 | 0 };
+    });
+  }
+  for (const s of ["A", "M"]) {
+    const c = cursors[s];
+    if (c && c.anim) {
+      const k = Math.min(1, (now - c.anim.start) / 300), ease = 1 - Math.pow(1 - k, 3);
+      c.x = c.anim.from.x + (c.anim.to.x - c.anim.from.x) * ease;
+      c.y = c.anim.from.y + (c.anim.to.y - c.anim.from.y) * ease;
+      if (k >= 1) delete c.anim;
+      dirty = true;
+    }
+  }
+  if (dirty) render();
+  if (pendingCam) { pendingCam = false; moveCamera(true); }
+  requestAnimationFrame(frame);
+}
+function draw(cue, who, animate = true) {
+  const box = applyOp({ ...cue, by: cue.by || who }, animate);
+  if (cue.op === "page") { cursors.A = cursors.M = null; pendingCam = true; } else if (animate) moveCursor(who, box || reg[cue.target]?.bbox);
+  if (fitFrame()) pendingCam = true;
+  render();
+}
+// The board as it stands just before step n. Drawing is replayed, so seeking always lands on the right picture.
+function rebuild(n) {
+  host = []; reg = {}; anims.clear(); camTarget = null; cursors.A = cursors.M = null;
+  applyOp({ op: "page", title: lesson.title, by: "A" }, false);
+  for (let k = 0; k < n; k++) for (const cue of steps[k].board || []) applyOp({ ...cue, by: steps[k].who }, false);
+  fitFrame(); render(); moveCamera(false);
+}
+
+// ---------------------------------------------------------------- math
+const mathKey = (op) => `math ${op.color || "black"} ${op.latex}`, mathProblems = [];
+let mathJax = null;
+function loadMath() {
+  return mathJax ||= new Promise((done, failed) => {
+    window.MathJax = { startup: { typeset: false }, svg: { fontCache: "none" }, options: { enableMenu: false, enableAssistiveMml: false } };
+    document.head.append(el("script", { src: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js", onload: () => window.MathJax.startup.promise.then(done, failed), onerror: () => failed(new Error("Math needs an internet connection")) }));
+  });
+}
+async function texToSvg(latex, color, display) {
+  await loadMath();
+  const svg = (await window.MathJax.tex2svgPromise(latex, { display })).querySelector("svg"), err = svg.querySelector("[data-mjx-error]");
+  if (err) mathProblems.push(`"${latex}": ${err.getAttribute("data-mjx-error")}`);
+  const size = (k) => parseFloat(svg.getAttribute(k)) * 0.45; // ex to em
+  return { svg, w: size("width"), h: size("height"), code: () => { svg.setAttribute("width", size("width") * 100); svg.setAttribute("height", size("height") * 100); return svg.outerHTML.replaceAll("currentColor", color); } };
+}
+/** Equations have to be pictures before they can be drawn. */
+async function prepare(cues) {
+  for (const op of cues) if (op.op === "math" && !IMAGES[mathKey(op)]) {
+    const m = await texToSvg(op.latex, C[op.color] || C.black, true);
+    IMAGES[mathKey(op)] = { url: "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(m.code()))), w: m.w, h: m.h, type: "image/svg+xml" };
+  }
+}
+/** Text for the page, with $LaTeX$ shown as math. */
+function rich(tag, className, text) {
+  const parts = String(text).split(/\$([^$]+)\$/), box = el(tag, { className });
+  parts.forEach((p, k) => { if (k % 2 === 0) return box.append(p); const s = el("span", { textContent: p }); box.append(s);
+    texToSvg(p, "currentColor", false).then((m) => { m.svg.style.color = "inherit"; s.replaceChildren(m.svg); }).catch(() => {}); });
+  return box;
+}
+
+// ---------------------------------------------------------------- pictures of every board, for the agent
+async function lookAll() {
+  const drafts = await api("drafts?id=" + lesson.id), shots = [];
+  await prepare(Object.values(drafts).flatMap((d) => [...d.answer, ...d.fixes.flatMap((f) => f.steps.flatMap((s) => s.board))]));
+  const shoot = async (name) => {
+    const files = Object.fromEntries(host.filter((e) => e.type === "image").map((e) => [e.fileId, { id: e.fileId, dataURL: IMAGES[e.fileId].url, mimeType: IMAGES[e.fileId].type, created: 1 }]));
+    const elements = host.filter((e) => e.id !== frameId);
+    if (elements.length) shots.push({ name, canvas: await exportToCanvas({ elements, files, exportPadding: 16, maxWidthOrHeight: 1000, appState: { exportBackground: true, viewBackgroundColor: "#fffdf8" } }) });
+  };
+  const put = (cues, who) => { for (const c of cues) applyOp({ ...c, by: who }, false); };
+  let page = 0, blank = true;
+  host = []; reg = {}; applyOp({ op: "page", title: lesson.title, by: "A" }, false);
+  for (const s of steps) {
+    if (s.type === "ask") {
+      const keep = [[...host], { ...reg }], d = drafts[s.id];
+      for (const [name, act] of [[`${s.id} answer`, () => put(d.answer.map((c) => ({ color: "green", ...c })), "A")], ...d.fixes.map((f) => [f.name, () => { if (!f.name.includes("hint")) put(d.answer.map((c) => ({ color: "green", ...c })), "A"); f.steps.forEach((x) => put(x.board, x.who)); }])]) {
+        const before = host.length; act();
+        if (host.length !== before) await shoot(name);
+        host = [...keep[0]]; reg = { ...keep[1] };
+      }
+      continue;
+    }
+    for (const c of s.board) { if (c.op === "page" && !blank) await shoot(`board ${++page}`); applyOp({ ...c, by: s.who }, false); blank = false; }
+  }
+  if (!blank) await shoot(`board ${++page}`);
+  const W = 760, H = 500, sheets = [];
+  for (let k = 0; k < shots.length; k += 6) {
+    const six = shots.slice(k, k + 6), sheet = el("canvas", { width: W * 2, height: Math.ceil(six.length / 2) * H }), g = sheet.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, sheet.width, sheet.height);
+    six.forEach(({ name, canvas }, i) => { const x = (i % 2) * W, y = Math.floor(i / 2) * H, r = Math.min((W - 16) / canvas.width, (H - 40) / canvas.height);
+      g.drawImage(canvas, x + 8, y + 32, canvas.width * r, canvas.height * r); g.fillStyle = "#1d1a1f"; g.font = "bold 18px sans-serif"; g.fillText(name, x + 8, y + 22); g.strokeStyle = "#ccc"; g.strokeRect(x, y, W, H); });
+    sheets.push(sheet.toDataURL("image/png"));
+  }
+  await api("looked", { id: lesson.id, sheets, problems: mathProblems });
+}
+
+// ---------------------------------------------------------------- voices
+const synth = window.speechSynthesis;
+let voiceList = [];
+const chosen = recall("voices", {});
+let robot = recall("robot", false); // the computer's own voices sound robotic, so they are off unless asked for
+const quality = (v) => (/natural|premium|neural/i.test(v.name) ? 4 : /enhanced|google|siri/i.test(v.name) ? 3 : 0) + (/^en[-_]US/i.test(v.lang) ? 1 : 0)
+  + (/\b(ava|samantha|jenny|aria|allison|zoe|evan|andrew|guy|tom|alex|daniel|nathan|brian)\b/i.test(v.name) ? 2 : 0);
+const LIKELY = { M: /\b(ava|samantha|jenny|aria|allison|zoe|zira|female|karen|susan)\b/i, A: /\b(evan|andrew|guy|tom|alex|daniel|nathan|brian|david|mark|\bmale)\b/i };
+function loadVoices() {
+  const lang = (navigator.language || "en").slice(0, 2), all = synth ? synth.getVoices() : [];
+  const mine = all.filter((v) => v.lang.toLowerCase().startsWith("en") || v.lang.toLowerCase().startsWith(lang));
+  voiceList = (mine.length ? mine : all).sort((a, b) => quality(b) - quality(a));
+  for (const who of ["A", "M"]) {
+    const s = document.querySelector(`[data-voice=${who}]`);
+    s.replaceChildren(...(voiceList.length ? voiceList.map((v) => el("option", { value: v.voiceURI, textContent: `${v.name} (${v.lang})` })) : [el("option", { textContent: "No voices found" })]));
+    if (voiceList.length) s.value = voiceFor(who).voiceURI;
+  }
+}
+function voiceFor(who) {
+  const saved = voiceList.find((v) => v.voiceURI === chosen[who]);
+  if (saved) return saved;
+  const other = who === "M" ? voiceFor("A") : null; // never the same voice twice
+  return voiceList.filter((v) => v !== other).find((v) => LIKELY[who].test(v.name)) || voiceList.find((v) => v !== other) || voiceList[0];
+}
+if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
+
+let rate = recall("rate", 1), stopSound = () => {};
+/** Speak one line. onWord(charIndex) fires when the voice reports words. Resolves when it ends; stopSound() cuts it off. */
+function speak(step, onWord, onLength) {
+  const guess = Math.max(1.2, step.text.length / 15.5) / rate;
+  return new Promise((done) => {
+    let timer, over = false;
+    const end = () => { if (over) return; over = true; clearTimeout(timer); done(); };
+    const silent = () => { onLength(guess); timer = setTimeout(end, guess * 1000); };
+    if (step.audio) {
+      const a = new Audio(step.audio);
+      a.playbackRate = rate;
+      a.onloadedmetadata = () => onLength(a.duration / rate);
+      a.onended = end;
+      a.onerror = () => { if (!over) silent(); };
+      a.play().catch(() => { if (!over) silent(); });
+      stopSound = () => { a.pause(); end(); };
+      return;
+    }
+    stopSound = end;
+    const v = robot && voiceList.length && voiceFor(step.who);
+    if (!v) return silent();
+    const u = new SpeechSynthesisUtterance(step.text);
+    u.voice = v; u.lang = v.lang; u.rate = rate;
+    u.onboundary = (e) => { if (e.name !== "sentence") onWord(e.charIndex); };
+    u.onend = end;
+    u.onerror = () => { if (!over) silent(); };
+    synth.cancel(); synth.speak(u);
+    onLength(guess);
+    timer = setTimeout(end, guess * 3000 + 5000); // a stuck voice never stalls the lesson
+    stopSound = () => { synth.cancel(); end(); };
+  });
+}
+
+// ---------------------------------------------------------------- playing
+let lesson = null, steps = [], at = 0, run = 0, playing = false;
+const alive = (id) => id === run;
+
+async function say(step, id) {
+  const cues = step.board || [];
+  let next = 0, timers = [], heard = false;
+  const stopTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const later = (ms, f) => timers.push(setTimeout(() => alive(id) && f(), ms));
+  // Cues always fire in order. One without a word follows the one before it.
+  const fire = (k) => { while (next <= k) draw(cues[next++], step.who); if (cues[next] && cues[next].when === undefined) { const n = next; later(450, () => fire(n)); } };
+  if (cues[0] && cues[0].when === undefined) later(120, () => fire(0));
+  await speak(step, (char) => {
+    if (!alive(id)) return;
+    heard = true;
+    for (let k = cues.length - 1; k >= next; k--) if (cues[k].when !== undefined && cues[k].when <= char + 1) { fire(k); break; }
+  }, (length) => cues.forEach((c, k) => { if (c.when !== undefined) later((c.when / step.text.length) * length * 1000 + 80, () => { if (!heard && k >= next) fire(k); }); }));
+  stopTimers();
+  if (!alive(id)) return;
+  while (next < cues.length) draw(cues[next++], step.who);
+  await sleep(180 + step.pause * 1000);
+}
+async function play() {
+  const id = ++run;
+  if (at >= steps.length) at = 0;
+  playing = true; $("play").textContent = "Pause"; $("cover").hidden = true;
+  rebuild(at);
+  while (at < steps.length) {
+    showPlace();
+    const s = steps[at];
+    if (s.type === "ask") { if (!s.done || s.done === "skipped" || s.again) await askStudent(s, id); } else await say(s, id);
+    if (!alive(id)) return;
+    at++;
+    store("at:" + lesson.id, at);
+  }
+  finish();
+}
+function pause() { run++; roomy = false; playing = false; stopSound(); $("ask").hidden = true; $("play").textContent = "Play"; }
+function seek(n, go = playing) { pause(); $("cover").hidden = true; at = Math.max(0, Math.min(steps.length - 1, n)); if (steps[at].type === "ask") steps[at].again = true; rebuild(at); showPlace(); if (go) play(); }
+function showPlace() {
+  $("pos").value = at; $("count").textContent = `${Math.min(at + 1, steps.length)} of ${steps.length}`;
+  [...$("lines").children].forEach((r, k) => { r.classList.toggle("now", k === at); if (k === at) r.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+}
+
+// ---------------------------------------------------------------- your turn
+const inkHere = () => (userInk.get(pageKey) || []).filter((e) => !e.isDeleted);
+async function picture() {
+  const elements = [...host.filter((e) => e.id !== frameId), ...inkHere()];
+  if (!elements.length) return;
+  const blob = await exportToBlob({ elements, files: board.getFiles(), mimeType: "image/png", maxWidthOrHeight: 1400, exportPadding: 20, appState: { exportBackground: true, viewBackgroundColor: "#fffdf8" } });
+  return new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+}
+function askStudent(step, id) {
+  const panel = $("ask");
+  let attempt = 1;
+  return new Promise((done) => {
+    const close = () => { panel.hidden = true; roomy = false; board.setActiveTool({ type: "selection" }); moveCamera(true); done(); };
+    const cont = (label = "Continue") => el("button", { className: "btn main", textContent: label, onclick: close });
+    const show = (...kids) => { if (!alive(id)) return; fill(panel, ...kids); panel.hidden = false; };
+    const form = (message) => {
+      if (!alive(id)) return done();
+      const text = el("textarea", { placeholder: step.kind === "draw" ? "Draw on the board. Add words here if you want." : "Type your answer", ariaLabel: "Your answer" });
+      const sure = el("fieldset", {}, el("legend", { textContent: "How sure are you?" }), ...[["guess", "Guessing"], ["fairly", "Fairly sure"], ["certain", "Certain"]].map(([v, t]) =>
+        el("label", {}, el("input", { type: "radio", name: "sure", value: v, checked: v === "fairly" }), " " + t)));
+      const note = el("span", { className: "muted" });
+      const send = el("button", { className: "btn main", textContent: "Check my answer", onclick: async () => {
+        if (!text.value.trim() && (step.kind === "type" || !inkHere().length)) { note.textContent = step.kind === "draw" ? "Draw something first, even a rough try." : "Write something first, even a guess."; return; }
+        send.disabled = true;
+        try { await submit(text.value.trim(), sure.querySelector(":checked").value); } catch (e) { send.disabled = false; note.textContent = e.message; }
+      } });
+      show(rich("h2", "", "Your turn: " + step.prompt), message && rich("div", "say", message), text, sure,
+        el("div", { className: "row" }, send, el("button", { className: "btn", textContent: "Skip for now", onclick: async () => { step.done = "skipped"; close(); try { await api("skip", { id: lesson.id, q: step.id }); } catch {} } }),
+        step.kind === "draw" && attempt > 1 ? el("button", { className: "btn", textContent: "Clear my drawing", onclick: () => $("clear").click() }) : "", note));
+      if (step.kind === "draw") { roomy = true; camTarget = null; fitFrame(); render(); pendingCam = true; board.setActiveTool({ type: "freedraw" }); } else text.focus();
+    };
+    const submit = async (text, sure) => {
+      const { answer, agent } = await api("answer", { id: lesson.id, q: step.id, text, sure, attempt, png: await picture(), ink: inkHere().map((e) => `${e.id}:${e.version}`).join() });
+      if (!agent) return selfCheck(answer);
+      const enough = el("button", { className: "btn", textContent: "Show me the answer instead", hidden: true, onclick: () => { gaveUp = true; } });
+      let gaveUp = false;
+      show(el("div", { className: "say", textContent: `${names.A} is looking at your answer…` }), el("div", { className: "row" }, enough));
+      for (let t = 0; alive(id) && !gaveUp && t < 150; t++) {
+        await sleep(1000);
+        const { reply, taken, gone } = await api("reply?answer=" + answer);
+        if (reply) return respond(reply);
+        if (gone || (!taken && t > 15)) break;
+        if (t > 12) enough.hidden = false;
+      }
+      if (alive(id)) return selfCheck(answer);
+    };
+    const respond = async (r) => {
+      show(rich("div", "say " + r.verdict, r.say));
+      await prepare([...r.board, ...r.steps.flatMap((s) => s.board)]);
+      for (const c of r.board) draw({ color: "green", ...c }, "A");
+      for (const s of r.steps) { await say(s, id); if (!alive(id)) return; }
+      if (r.verdict === "unclear") return form(r.say);
+      if (r.verdict === "wrong" && attempt === 1) { attempt = 2; return form(r.say + " Try once more."); }
+      step.done = r.verdict === "right" ? "right" : "missed"; step.again = false;
+      show(rich("div", "say " + r.verdict, r.say), el("div", { className: "row" }, cont()));
+    };
+    const selfCheck = async (answer) => {
+      const { ref, board: cues } = await api("reveal", { answer });
+      await prepare(cues);
+      for (const c of cues) draw({ color: "green", ...c }, "A");
+      const mark = (got) => async () => { step.done = (await api("self", { answer, got })).outcome; step.again = false; close(); };
+      show(el("h2", { textContent: "Compare with yours" }), rich("div", "say", ref),
+        el("div", { className: "row" }, el("button", { className: "btn main", textContent: "I got it", onclick: mark(true) }), el("button", { className: "btn", textContent: "I missed it", onclick: mark(false) })));
+    };
+    form();
+  });
+}
+function score(tried) {
+  const missed = tried.filter((s) => s.done === "missed").length;
+  if (!tried.length) return "";
+  return missed ? `You got ${tried.length - missed} of ${tried.length}. Ask your agent for a review tomorrow, and it will start with what you missed.` : `You got ${tried.length} of ${tried.length}. These ideas come back for review in a few days, so they stick.`;
+}
+async function finish() {
+  playing = false; $("play").textContent = "Play again";
+  const open = steps.map((s, k) => [s, k]).filter(([s]) => s.type === "ask" && (!s.done || s.done === "skipped"));
+  const tried = steps.filter((s) => s.type === "ask" && s.done && s.done !== "skipped");
+  const cover = $("cover");
+  cover.replaceChildren(
+    el("h2", { textContent: open.length ? `${open.length} question${open.length > 1 ? "s" : ""} left` : "Lesson complete" }),
+    el("p", { textContent: open.length ? "Listening is the easy half. Try these and the lesson is done." : lesson.ending || score(tried) }),
+    ...open.map(([s, k]) => el("button", { className: "btn", textContent: s.prompt, onclick: () => seek(k, true) })));
+  cover.hidden = false;
+  try { await api("finished", { id: lesson.id }); } catch {}
+}
+
+// ---------------------------------------------------------------- page
+async function shelf() {
+  const { lessons, due } = await api("library");
+  $("cover").replaceChildren(el("h2", { textContent: "Your lessons" }), el("p", { textContent: due ? `${due} idea${due > 1 ? "s are" : " is"} ready to review. Ask your agent for a review.` : lessons.length ? "" : "None yet. Ask your agent to teach you something." }),
+    el("div", { className: "shelf" }, ...lessons.map((l) => el("a", { href: "?lesson=" + l.id }, el("span", { textContent: l.title }), el("span", { className: "muted", textContent: l.left ? `${l.left} question${l.left > 1 ? "s" : ""} left` : "Complete" })))));
+}
+async function start() {
+  const id = new URLSearchParams(location.search).get("lesson") || (window.learnlyDemo && "demo");
+  if (!id) return shelf();
+  lesson = await api("lesson?id=" + id);
+  steps = lesson.steps;
+  document.title = lesson.title; $("title").textContent = lesson.title; $("course").textContent = lesson.course;
+  await Promise.all(Object.entries(lesson.images).map(async ([name, file]) => {
+    const blob = await (await fetch(`file/${id}/img/${encodeURIComponent(file)}`)).blob();
+    const url = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+    const img = new Image(); img.src = url; await img.decode();
+    IMAGES[name] = { url, w: img.naturalWidth, h: img.naturalHeight, type: blob.type };
+  }));
+  await prepare(steps.flatMap((s) => s.board || []));
+  steps.forEach((s, k) => (s.board || []).forEach((c, j) => { if (c.op === "page") c.key = `${k}:${j}`; }));
+  if (new URLSearchParams(location.search).has("look")) return lookAll().catch((e) => api("looked", { id, sheets: [], problems: [e.message] }));
+  const line = (s, k) => el("button", { className: "l " + (s.type === "ask" ? "ask" : s.who), onclick: () => seek(k) },
+    el("span", { className: "who", textContent: s.type === "ask" ? "Your turn" : names[s.who] }), rich("span", "", s.type === "ask" ? s.prompt : s.text));
+  $("lines").replaceChildren(...steps.map(line));
+  $("pos").max = steps.length - 1; $("play").disabled = false; $("tools").hidden = $("controls").hidden = false;
+  at = Math.min(recall("at:" + id, 0), steps.length); if (at >= steps.length) at = 0;
+  rebuild(at); showPlace();
+  for (let t = 0; synth && !voiceList.length && t < 10; t++) { await sleep(100); loadVoices(); } // browsers load voices late
+  fill($("cover"), el("h2", { textContent: lesson.title }), el("p", { textContent: lesson.summary }),
+    el("button", { className: "btn main", textContent: at ? "Keep going" : "Start", onclick: play }),
+    at ? el("button", { className: "btn", textContent: "Start over", onclick: () => seek(0, true) }) : null,
+    !robot && !steps.some((s) => s.audio) ? el("p", { textContent: "No recorded voices yet, so this plays as captions. Ask your agent to record it." }) : null);
+}
+$("play").onclick = () => (playing ? pause() : play());
+$("pos").onchange = (e) => seek(Number(e.target.value));
+$("rate").value = String(rate); $("rate").onchange = (e) => { rate = Number(e.target.value); store("rate", rate); };
+$("follow").onclick = (e) => { follow = !follow; e.target.classList.toggle("on", follow); e.target.setAttribute("aria-pressed", follow); if (follow) moveCamera(true); };
+$("clear").onclick = () => { userInk.delete(pageKey); render(); };
+$("voices").onclick = () => { if (playing) pause();
+  $("voiceNote").textContent = steps.some((s) => s.audio) ? "This lesson has recorded voices. Want different ones? Ask your agent." : "This lesson has no recorded voices yet, so it plays as captions. Ask your agent to record it.";
+  $("voiceBox").showModal(); };
+const robotRows = () => document.querySelectorAll("[data-voice], [data-try]").forEach((e) => { e.disabled = !robot; });
+$("robot").checked = robot; robotRows();
+$("robot").onchange = (e) => { robot = e.target.checked; store("robot", robot); robotRows(); };
+for (const who of ["A", "M"]) {
+  const name = document.querySelector(`[data-name=${who}]`), pick = document.querySelector(`[data-voice=${who}]`);
+  name.value = names[who];
+  name.onchange = () => { names[who] = name.value.trim() || (who === "A" ? "Adam" : "Maya"); store("names", names); document.querySelectorAll(`.l.${who} .who`).forEach((w) => { w.textContent = names[who]; }); };
+  pick.onchange = () => { chosen[who] = pick.value; store("voices", chosen); };
+  document.querySelector(`[data-try=${who}]`).onclick = () => { stopSound(); speak({ who, text: who === "A" ? "Okay, this one is going to be on the exam. Ready?" : "Wait, say that again. I want to get this right." }, () => {}, () => {}); };
+}
+new ResizeObserver(() => { if (board) { board.refresh(); requestAnimationFrame(() => moveCamera(false)); } }).observe($("board"));
+window.addEventListener("keydown", (e) => {
+  if (!steps.length || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]") || (e.target !== document.body && !e.target.closest?.("#lines"))) return;
+  if (e.key === " " && e.target === document.body) { e.preventDefault(); $("play").click(); }
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); seek(at + (e.key === "ArrowRight" ? 1 : -1)); }
+});
+window.addEventListener("pagehide", () => synth?.cancel());
+document.fonts.addEventListener("loadingdone", () => { if (board && lesson && !playing) rebuild(at); });
+setInterval(() => api("ping?page=1").catch(() => {}), 20000);
+
+createRoot($("board")).render(React.createElement(Excalidraw, {
+  excalidrawAPI: async (a) => {
+    if (board) return;
+    const letters = String.fromCharCode(...Array.from({ length: 95 }, (_, k) => k + 32));
+    for (let t = 0; t < 40; t++) { try { if ((await document.fonts.load("36px Excalifont", letters)).length) break; } catch {} await sleep(200); }
+    board = a;
+    window.learnly = { board: a, seek, play, pause };
+    requestAnimationFrame(frame);
+    try { await start(); } catch (e) { $("cover").replaceChildren(el("h2", { textContent: "This lesson could not open" }), el("p", { textContent: e.message })); }
+  },
+  initialData: { appState: { viewBackgroundColor: "#fffdf8", currentItemFontFamily: FONT, currentItemStrokeColor: "#1971c2", currentItemStrokeWidth: 2 } },
+  onChange: (elements) => { if (pageKey) userInk.set(pageKey, elements.filter((e) => !hostIds.has(e.id) && !e.isDeleted)); },
+  theme: "light",
+  UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false,
+    changeViewBackgroundColor: false, clearCanvas: false }, tools: { image: false } },
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+# Linking tables | How to show that two things in a database belong together | course=databases
+A: Picture the front desk of a small library. Someone walks up holding three books. What does the computer need to remember?
+@ page "Linking tables"
+@ text q "What does the computer need to remember?" 60 130 size=28 color=grey ^remember
+M: Who they are, and which books they took?
+@ entity member "MEMBER" 80 240 "member number;name;phone" color=blue ^who
+@ entity book "BOOK" 760 240 "book number;title;author" color=violet ^books
+A: Exactly. Two kinds of things, so two boxes. Each box is called an entity, and the facts inside it are its attributes.
+@ circle member color=red ^boxes
+@ note member "ENTITY: a thing worth keeping track of" side=below ^entity
+@ note book "ATTRIBUTES: the facts about it" side=below color=violet ^attributes
+M: So can I just write the book titles inside the member box and be done?
+A: Try it. She has three books today and twenty next year. How many title slots do you put in the box?
+@ page "Why not one big box?"
+@ entity bad "MEMBER" 80 150 "name;book 1;book 2;book 3;book ???" color=red ^slots
+M: I'd never pick the right number. Okay, that breaks.
+@ cross bad ^breaks
+@ note bad "you never know how many slots to leave" side=right ^never
+A: So keep two boxes and draw a line between them. The line is the relationship. Each end of the line answers one question, how many?
+@ page "One line, two ends"
+@ entity m "MEMBER" 80 200 "member number;name" color=blue
+@ entity b "BOOK" 760 200 "book number;title" color=violet
+@ link m b "borrows" ^line
+@ text many "each end answers: HOW MANY?" 330 400 size=32 color=red ^many
+A: Read it from the left. One member can borrow how many books? Maybe none, maybe lots. That is a ring for zero, and a crow's foot for many.
+@ end b m 0N color=red ^ring
+@ note b "ring = maybe zero, crow's foot = many" side=below ^foot
+M: And from the right, one physical book is out with one member at a time. So that end is just a one?
+@ end m b 01 color=green ^one
+A: Yes, and it could be sitting on the shelf with nobody. So it is zero or one. A ring and a single dash. Now you do one.
+@ note m "ring + dash = zero or one" side=below color=green ^dash
+A: A class has students in it. A student takes several classes. Here are the two boxes. Draw the line between them, and mark how many at each end.
+@ page "Your turn: students and classes"
+@ entity s "STUDENT" 80 220 "student number;name" color=blue ^students
+@ entity c "CLASS" 760 220 "class code;title" color=violet ^classes
+? both draw concept=many-to-many "Connect student and class, and mark how many at each end."
+= Many at both ends. A student takes many classes, and a class holds many students. Zero or many is fine too, since a new student may have none yet.
+=@ rel s c "takes" 0N 0N
+~ Marked only one end as many | Put the crow's foot beside the wrong box | Drew a plain line with no ends
+M: I would have put many on just one side, because I was only thinking about me and my classes.
+A: Everyone does that. The cure is to read the line twice, once from each box. Two sentences, two ends.
+@ text cure "Read it TWICE: once from each box" 80 480 size=34 color=pink ^twice
+M: So for many on both sides, where do I write the grade? It is not about the student alone, and not about the class alone.
+A: Great question, and that is the whole reason for the next idea. The grade belongs to the pair. So the pair gets its own box.
+@ page "The pair gets its own box"
+@ entity s2 "STUDENT" 40 180 "student number;name" color=blue
+@ entity e "ENROLLMENT" 420 180 "student number;class code;grade" color=orange ^own
+@ entity c2 "CLASS" 800 180 "class code;title" color=violet
+@ rel s2 e "has" 1 0N color=orange
+@ rel e c2 "for" 0N 1 color=orange
+@ circle e color=red
+A: Enrollment sits in the middle. One row says, this student, in this class, earned this grade. It is called a junction table.
+@ note e "JUNCTION TABLE: one row per pair" side=below w=480 ^junction
+A: Last one, in words. A shop has orders and products. An order holds many products, and a product appears in many orders. Where would you store the quantity, and why?
+? qty type concept=junction-table "Where does the quantity go, and why there?"
+= In a junction table between order and product, often called order line. The quantity describes one product within one order, so it belongs to the pair.
+~ Put it in PRODUCT, which only has room for one number across all orders | Put it in ORDER, which cannot say which product it counts
+M: So my test is, does this fact belong to one thing, or to a pair of things?
+A: That is the test. One thing, put it in that thing's box. A pair, give the pair its own box. Close your eyes and say those two sentences back to me. {4}
+@ page "Take this with you"
+@ box t1 "A fact about ONE thing: put it in that thing's box" 60 160 w=460 color=blue ^one
+@ box t2 "A fact about a PAIR: give the pair its own box" 60 330 w=460 color=orange ^pair,
