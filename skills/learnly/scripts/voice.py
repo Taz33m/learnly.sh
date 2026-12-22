@@ -108,7 +108,7 @@ def record(src, voices, tts, sf, fixed):
         if old.name not in now:
             old.unlink()
     log.write_text(json.dumps(now, indent=1, ensure_ascii=False))
-    print(f"{made} line{'' if made == 1 else 's'} recorded ({seconds:.0f} seconds of speech), {len(now) - made} kept: {out}")
+    print(f"{made} line{'' if made == 1 else 's'} recorded ({seconds:.0f}s of speech), {len(now) - made} kept: {out}")
 
 
 main()

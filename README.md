@@ -14,7 +14,7 @@ Paste this to your agent:
 set up https://taz33m.github.io/learnly.sh/setup.md
 ```
 
-Or do it yourself: copy `skills/learnly` into `~/.claude/skills/` for Claude Code or `~/.agents/skills/` for Codex. You need [Node](https://nodejs.org) 20 or later and [uv](https://docs.astral.sh/uv/). Then ask:
+Or do it yourself: copy `skills/learnly` into `~/.claude/skills/` for Claude Code or `~/.agents/skills/` for Codex. You need [Node](https://nodejs.org) 20 or later and [uv](https://docs.astral.sh/uv/), on Mac, Windows or Linux. Then ask:
 
 > Here's my syllabus. Teach me what's due this week.
 
