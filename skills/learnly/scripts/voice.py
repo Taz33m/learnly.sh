@@ -13,10 +13,14 @@ Prepared fixes in "fixes/*.txt" beside a lesson are recorded with it.
 The first run downloads the Kokoro voice model once (about 340 MB).
 """
 import argparse
+import atexit
 import json
 import os
 import re
 import shutil
+import sys
+import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -49,6 +53,7 @@ def espeak_data():
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser()
     p.add_argument("lesson", nargs="?")
     p.add_argument("--lead", default="am_michael")
@@ -57,6 +62,8 @@ def main():
     p.add_argument("--phonemes")
     a = p.parse_args()
 
+    if a.lesson and not a.list and not a.phonemes:
+        newest = started(Path(a.lesson))
     import soundfile as sf
     from kokoro_onnx import EspeakConfig, Kokoro
 
@@ -74,7 +81,33 @@ def main():
     lesson = Path(a.lesson)
     fixed = dict(re.findall(r"^\s*%\s*(\S.*?)\s*/([^/]+)/\s*$", lesson.read_text(encoding="utf-8"), re.M))
     for src in [lesson, *sorted((lesson.parent / "fixes").glob("*.txt"))]:
-        record(src, voices, tts, sf, fixed)
+        record(src, voices, tts, sf, fixed, newest)
+
+
+def started(lesson):
+    """Let the player know that voices are on their way, so the student can start before the last line is recorded.
+    If this is run again before it is done, the newest run takes over. Returns a check for that."""
+    folder = lesson.with_suffix(".audio")
+    folder.mkdir(exist_ok=True)
+    busy, owner, me = folder / ".recording", folder / ".run", f"{os.getpid()} {time.time()}"
+    owner.write_text(me)
+    busy.touch()
+    def newest():
+        try:
+            return owner.read_text() == me
+        except OSError:
+            return False
+    def beat():
+        try:
+            while newest():
+                time.sleep(15)
+                if newest():
+                    os.utime(busy)
+        except FileNotFoundError:
+            pass
+    threading.Thread(target=beat, daemon=True).start()
+    atexit.register(lambda: newest() and [f.unlink(missing_ok=True) for f in (busy, owner)])
+    return newest
 
 
 def sounds(text, lang, tts, fixed):
@@ -86,28 +119,62 @@ def sounds(text, lang, tts, fixed):
     return re.sub(r"\s+([,.?!;:])", r"\1", " ".join(p.strip() for p in out if p.strip()))
 
 
-def record(src, voices, tts, sf, fixed):
+def record(src, voices, tts, sf, fixed, newest):
+    def step_aside():
+        if not newest():
+            print("Stopped: a newer run is recording this lesson.")
+            sys.exit(0)
+    step_aside()
     out = src.with_suffix(".audio")
     out.mkdir(exist_ok=True)
     log = out / "lines.json"
-    before = json.loads(log.read_text()) if log.exists() else {}
+    try:
+        before = json.loads(log.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        before = {}
+    def save(lines):
+        part = log.with_suffix(".tmp")
+        part.write_text(json.dumps(lines, indent=1, ensure_ascii=False), encoding="utf-8")
+        part.replace(log)
     spoken = re.findall(r"^\s*([AM]):\s+(.*?)\s*(?:\{[\d.]+\})?\s*$", src.read_text(encoding="utf-8"), re.M)
     now, made, seconds = {}, 0, 0.0
     for n, (who, text) in enumerate(spoken, 1):
-        name = f"{n:03d}.mp3"
         special = {w: s for w, s in fixed.items() if re.search(rf"\b{re.escape(w)}\b", text)}
-        now[name] = [voices[who], text, *([special] if special else [])]
-        if before.get(name) == now[name] and (out / name).exists():
-            continue
-        lang = LANGS[voices[who][0]]
-        spoken_as = sounds(text, lang, tts, special) if special else text
-        audio, rate = tts.create(spoken_as, voice=voices[who], speed=1.0, lang=lang, is_phonemes=bool(special))
-        sf.write(out / name, audio, rate)
-        made, seconds = made + 1, seconds + len(audio) / rate
+        now[f"{n:03d}.mp3"] = [voices[who], text, *([special] if special else [])]
+    # A recording belongs to its words. If a line only moved, its recording moves too; the rest would play over the wrong line
+    kept, moved = {}, {}
+    for old in out.glob("kept-*.mp3"):
+        old.unlink()
     for old in out.glob("[0-9]*.mp3"):
-        if old.name not in now:
+        line = before.get(old.name)
+        if line and line == now.get(old.name):
+            kept[old.name] = line
+        elif line:
+            moved.setdefault(json.dumps(line), []).append(old.rename(out / f"kept-{old.name}"))
+        else:
             old.unlink()
-    log.write_text(json.dumps(now, indent=1, ensure_ascii=False))
+    for name, line in now.items():
+        if name not in kept and moved.get(json.dumps(line)):
+            moved[json.dumps(line)].pop().replace(out / name)
+            kept[name] = line
+    for old in out.glob("kept-*.mp3"):
+        old.unlink()
+    save(kept)
+    for name, (voice, text, *rest) in now.items():
+        if name in kept or not re.search(r"\w", text):
+            continue
+        special = rest[0] if rest else {}
+        lang = LANGS[voice[0]]
+        spoken_as = sounds(text, lang, tts, special) if special else text
+        audio, rate = tts.create(spoken_as, voice=voice, speed=1.0, lang=lang, is_phonemes=bool(special))
+        step_aside()
+        sf.write(out / f".{name}", audio, rate)
+        (out / f".{name}").replace(out / name)  # never leave half a file
+        kept[name] = now[name]
+        save(kept)
+        made, seconds = made + 1, seconds + len(audio) / rate
+    step_aside()
+    (out / ".recording").unlink(missing_ok=True)
     print(f"{made} line{'' if made == 1 else 's'} recorded ({seconds:.0f}s of speech), {len(now) - made} kept: {out}")
 
 

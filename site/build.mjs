@@ -14,7 +14,16 @@ const { lesson, problems } = parse(readFileSync(join(example, "lesson.txt"), "ut
 if (problems.length) throw new Error(problems.join("\n"));
 for (const f of readdirSync(join(example, "lesson.audio")).filter((f) => f.endsWith(".mp3"))) cpSync(join(example, "lesson.audio", f), join(demo, "audio", f));
 cpSync(join(skill, "scripts/format.mjs"), join(demo, "format.mjs"));
-const answers = Object.fromEntries(lesson.steps.filter((s) => s.type === "ask").map((s) => [s.id, { ref: s.ref, board: s.refBoard }]));
+/** A prepared hint or answer, with its recordings. */
+const fix = (ask, kind) => {
+  const from = join(example, "fixes", `${ask.id}-${kind}`), ids = [...ask.ids, ...ask.refBoard.map((c) => c.id).filter(Boolean)];
+  return parse(readFileSync(from + ".txt", "utf8"), { fix: true, ids, graphs: ask.graphs }).lesson.steps.map((s) => {
+    const name = String(s.n).padStart(3, "0") + ".mp3", as = `audio/${ask.id}-${kind}-${name}`;
+    cpSync(join(from + ".audio", name), join(demo, as));
+    return { ...s, audio: as };
+  });
+};
+const answers = Object.fromEntries(lesson.steps.filter((s) => s.type === "ask").map((s) => [s.id, { ref: s.ref, board: s.refBoard, hint: fix(s, "hint"), steps: fix(s, "answer") }]));
 const steps = lesson.steps.map((s) => (s.type === "ask" ? { type: "ask", id: s.id, kind: s.kind, prompt: s.prompt } : { ...s, audio: `audio/${String(s.n).padStart(3, "0")}.mp3` }));
 
 // With no agent here, the player lets visitors compare their answer themselves.
@@ -24,9 +33,10 @@ const script = `<script>
   const answers = ${JSON.stringify(answers).replaceAll("<", "\\u003c")};
   window.learnlyDemo = async (path, body) => {
     if (path.startsWith("lesson")) return lesson;
-    if (path === "answer") return { answer: body.q, agent: false };
+    if (path === "answer") return { answer: body.q, agent: false, prepared: body.hint ? answers[body.q].hint : [] };
+    if (path === "show") return answers[body.q];
     if (path === "reveal") return answers[body.answer];
-    if (path === "self") return { outcome: body.got ? "right" : "missed" };
+    if (path === "self") return { outcome: { right: "right", partly: "shaky" }[body.got] || "missed" };
     return {};
   };
   addEventListener("DOMContentLoaded", () => { const home = document.getElementById("home"); home.href = "../"; home.textContent = "Back to Learnly"; });

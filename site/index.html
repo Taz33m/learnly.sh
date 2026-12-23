@@ -20,7 +20,7 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap">
-  <nav aria-label="Main"><a href="#lesson">How it works</a><a href="#subjects">Subjects</a><a href="#questions">Questions</a></nav>
+  <nav aria-label="Main"><a href="#lesson">How it works</a><a href="#modes">Ways to learn</a><a href="#subjects">Subjects</a><a href="#questions">Questions</a></nav>
   <div class="actions"><a class="btn quiet" href="https://github.com/Taz33m/learnly.sh">GitHub</a><a class="btn" href="demo/">Try a lesson</a></div>
 </header>
 <main id="main">
@@ -57,6 +57,17 @@
   <div><svg class="icon" viewBox="0 0 64 56" aria-hidden="true"><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><g stroke="#ef9fbd" transform="translate(4 4)"><path d="M47 24C46 11 37 4 26 5C13 5 5 14 5 26C6 38 15 46 27 45C35 45 41 41 45 36"/><path d="M35 24L47 25L55 14"/></g><g stroke="#a3154a"><path d="M47 24C46 11 37 4 26 5C13 5 5 14 5 26C6 38 15 46 27 45C35 45 41 41 45 36"/><path d="M35 24L47 25L55 14"/></g></g></svg><h3>Brings it back</h3><p>What you missed returns the next time you study, in a new example. What you know waits longer.</p></div>
 </section>
 
+<section class="wrap modes" id="modes">
+  <h2>Say what you need</h2>
+  <div class="switch">
+    <div>
+      <div role="tablist" aria-label="Ways to learn" aria-orientation="vertical"><button role="tab" type="button" id="tab-lesson" aria-controls="board-lesson" aria-selected="true" tabindex="0">“Teach me price ceilings.”</button><button role="tab" type="button" id="tab-review" aria-controls="board-review" aria-selected="false" tabindex="-1">“Quiz me, I’ve got ten minutes.”</button><button role="tab" type="button" id="tab-exam" aria-controls="board-exam" aria-selected="false" tabindex="-1">“Midterm’s Tuesday. Test me.”</button></div>
+      <div class="why" data-for="lesson"><h3>A lesson.</h3><p>Two hosts talk it through while they draw, five to ten minutes on one or two ideas. They stop to make you answer, and pick up from what you wrote.</p></div><div class="why" data-for="review" hidden><h3>A review.</h3><p>The ideas you are about to forget, mixed up, in situations you have not seen. Sometimes Maya makes the mistake you used to make, and you catch it.</p></div><div class="why" data-for="exam" hidden><h3>A practice exam.</h3><p>Your course's kind of questions and its marking. Nothing is said until you hand it in. Then you see your marks on your own drawings, and fix what cost you most.</p></div>
+    </div>
+    <div class="boards"><div role="tabpanel" id="board-lesson" aria-labelledby="tab-lesson"><img src="img/player.webp" width="1600" height="1032" alt="A lesson in progress. The student has drawn a line between two boxes, and the reply asks them to read it from the other side." loading="lazy"></div><div role="tabpanel" id="board-review" aria-labelledby="tab-review" hidden><img src="img/review.webp" width="1600" height="1032" alt="Maya has marked the shortage on a supply and demand graph as everyone who wants a flat. The student is asked whether she is right." loading="lazy"></div><div role="tabpanel" id="board-exam" aria-labelledby="tab-exam" hidden><img src="img/exam.webp" width="1600" height="1032" alt="A marked practice exam. The student's shading on a normal curve has a red ring around the part that goes too far, with half marks and the reason." loading="lazy"></div></div>
+  </div>
+</section>
+
 <section class="subjects" id="subjects">
   <div class="wrap">
     <h2>A real board for every subject</h2>
@@ -84,7 +95,7 @@
 <footer>
   <div class="wrap foot">
     <div class="logo"><svg viewBox="-2 -8 580 158" role="img" aria-label="Learnly"><g><path d="M14 10C36 6 66 6 88 10C96 12 99 18 99 28L98 62C98 72 94 77 85 78L52 80L30 100L31 80L16 78C7 77 3 72 3 62L2 28C2 18 6 12 14 10Z" fill="#ef9fbd" transform="translate(7 7)"/><path d="M14 10C36 6 66 6 88 10C96 12 99 18 99 28L98 62C98 72 94 77 85 78L52 80L30 100L31 80L16 78C7 77 3 72 3 62L2 28C2 18 6 12 14 10Z" fill="#a3154a"/><path d="M20 60C36 62 43 54 51 42C58 31 66 26 81 27" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g><g transform="translate(130 0)"><g fill="none" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><g stroke="#ef9fbd" transform="translate(7 7)"><path transform="translate(0)" d="M9 4C8 34 8 66 10 84C11 95 17 99 26 97"/><path transform="translate(45)" d="M4 71C20 71 38 69 52 66C51 49 41 40 28 40C13 41 3 54 3 71C4 89 15 100 31 99C41 99 48 95 54 88"/><path transform="translate(121)" d="M50 53C45 44 37 40 28 40C13 41 3 54 3 70C4 88 13 99 26 99C40 99 50 88 51 71M52 42C51 62 51 80 54 98"/><path transform="translate(200)" d="M5 42C6 62 6 80 5 99M6 68C9 50 21 40 38 43"/><path transform="translate(253)" d="M5 42C6 62 6 80 5 99M6 68C9 50 18 40 31 40C45 40 51 50 51 65C51 78 51 88 52 99"/><path transform="translate(329)" d="M9 4C8 34 8 66 10 84C11 95 17 99 26 97"/><path transform="translate(371)" d="M4 42C10 62 18 82 28 97M56 42C48 66 38 92 27 114C21 126 12 130 0 127"/></g><g stroke="#a3154a"><path transform="translate(0)" d="M9 4C8 34 8 66 10 84C11 95 17 99 26 97"/><path transform="translate(45)" d="M4 71C20 71 38 69 52 66C51 49 41 40 28 40C13 41 3 54 3 71C4 89 15 100 31 99C41 99 48 95 54 88"/><path transform="translate(121)" d="M50 53C45 44 37 40 28 40C13 41 3 54 3 70C4 88 13 99 26 99C40 99 50 88 51 71M52 42C51 62 51 80 54 98"/><path transform="translate(200)" d="M5 42C6 62 6 80 5 99M6 68C9 50 21 40 38 43"/><path transform="translate(253)" d="M5 42C6 62 6 80 5 99M6 68C9 50 18 40 31 40C45 40 51 50 51 65C51 78 51 88 52 99"/><path transform="translate(329)" d="M9 4C8 34 8 66 10 84C11 95 17 99 26 97"/><path transform="translate(371)" d="M4 42C10 62 18 82 28 97M56 42C48 66 38 92 27 114C21 126 12 130 0 127"/></g></g></g></svg></div>
-    <ul><li><a href="#lesson">How it works</a></li><li><a href="#subjects">Subjects</a></li><li><a href="#questions">Questions</a></li><li><a href="demo/">Example lesson</a></li></ul>
+    <ul><li><a href="#lesson">How it works</a></li><li><a href="#modes">Ways to learn</a></li><li><a href="#subjects">Subjects</a></li><li><a href="#questions">Questions</a></li><li><a href="demo/">Example lesson</a></li></ul>
     <ul><li><a href="https://github.com/Taz33m/learnly.sh">GitHub</a></li><li><a href="https://github.com/Taz33m/learnly.sh/blob/main/skills/learnly/SKILL.md">SKILL.md</a></li><li><a href="https://github.com/Taz33m/learnly.sh/issues">Report a problem</a></li><li><a href="https://github.com/Taz33m/learnly.sh/blob/main/LICENSE">MIT license</a></li></ul>
     <div class="again"><p>Paste this to your agent</p><div><code>set up https://taz33m.github.io/learnly.sh/setup.md</code><button type="button" class="copy" data-copy="set up https://taz33m.github.io/learnly.sh/setup.md"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h9.5v9.5H7z"/><path d="M4 13H3.5V3.5H13V4"/></svg><span aria-live="polite">Copy</span></button></div></div>
     <p class="made">Whiteboard by <a href="https://github.com/excalidraw/excalidraw">Excalidraw</a>, voices by <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a>, math by <a href="https://www.mathjax.org">MathJax</a>.</p>
@@ -98,9 +109,11 @@ for (const b of document.querySelectorAll("[data-copy]")) b.onclick = async () =
   catch { getSelection().selectAllChildren(b.parentElement.querySelector("code")); say.textContent = "Press copy"; }
   setTimeout(() => { say.textContent = was; }, 1800);
 };
-const tabs = [...document.querySelectorAll("[role=tab]")];
-const pick = (t) => tabs.forEach((x) => { const on = x === t, k = x.id.slice(4); x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; document.getElementById("board-" + k).hidden = !on; document.querySelector(`[data-for=${k}]`).hidden = !on; });
-tabs.forEach((t, i) => { t.onclick = () => pick(t); t.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const n = tabs.at((i + d) % tabs.length); n.focus(); pick(n); } }; });
+for (const box of document.querySelectorAll(".switch")) {
+  const tabs = [...box.querySelectorAll("[role=tab]")];
+  const pick = (t) => tabs.forEach((x) => { const on = x === t, k = x.id.slice(4); x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; document.getElementById("board-" + k).hidden = !on; box.querySelector(`[data-for=${k}]`).hidden = !on; });
+  tabs.forEach((t, i) => { t.onclick = () => pick(t); t.onkeydown = (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const n = tabs.at((i + d) % tabs.length); n.focus(); pick(n); } }; });
+}
 </script>
 </body>
 </html>

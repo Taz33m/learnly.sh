@@ -31,7 +31,7 @@ async function play(file) {
     const work = (async () => { while (tutor) { const e = await cli("wait", "--seconds", "3"); if (e.event === "finished") return e; if (e.event !== "answer") continue;
       got.push(e); const right = e.attempt === 2, fix = join(dirname(file), "fixes", `${e.question && asks.find((a) => a.prompt === e.question).id}-hint.txt`);
       if (e.kind === "draw") ok(e.boardPicture && statSync(e.boardPicture).size > 5000, `no picture for "${e.question}"`);
-      const r = await cli("respond", e.answer, "--verdict", right ? "right" : "wrong", "--say", right ? "Yes, that is it." : "Not yet. Look again.", ...(!right && existsSync(fix) ? ["--fix", fix] : [])); ok(r.delivered, "a reply did not reach the student"); } })();
+      const r = await cli("respond", e.id, "--verdict", right ? "right" : "wrong", "--say", right ? "Yes, that is it." : "Not yet. Look again.", ...(!right && existsSync(fix) ? ["--fix", fix] : [])); ok(r.delivered, "a reply did not reach the student"); } })();
     for (const a of asks) for (const attempt of [1, 2]) {
       await p.waitForSelector("#ask textarea"); await p.waitForTimeout(700);
       if (attempt === 1) ok(!(await p.content()).includes(a.ref.replace(/&/g, "&amp;").slice(0, 60)), `the answer to "${a.id}" was in the page before the student tried`);

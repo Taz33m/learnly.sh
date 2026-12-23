@@ -32,6 +32,8 @@ for (const [name, body, want] of [
   ["drawing question with no drawn answer", 'A: hi\n? q draw concept=k "Draw"\n= words', /needs its answer drawn/],
   ["open quote", 'A: hi\n@ box x "y 1 2', /quotation mark/],
   ["nonsense", "hello", /line 2: not understood/],
+  ["a line with nothing to say", "A: Think.\nA: {4}", /line 3: nothing is said/],
+  ["board actions with no line after them", 'A: hi\n---\n@ text t "x" 10 10', /need a spoken line after them/],
 ]) test("reports " + name, () => assert.match(problems(body), want));
 test("answer drawings do not leak onto the lesson board", () => assert.match(problems('A: hi\n@ box a "a" 0 0\n? q draw concept=k "D"\n= w\n=@ box z "z" 400 0\nA: next\n@ circle z'), /"z" is not on the board/));
 test("warns about overlap and falling off the board", () => {
@@ -47,7 +49,14 @@ test("misses come back tomorrow, right answers wait longer each time", () => {
   assert.equal(schedule(null, "missed").days, 1);
   assert.equal(schedule(null, "shaky").days, 2);
   const first = schedule(null, "right"); assert.equal(first.days, 4); assert.equal(schedule(first, "right").days, 10);
-  assert.equal(schedule({ days: 60 }, "skipped").days, 1);
+  assert.equal(schedule({ days: 60, due: 5 }, "skipped").due, 5); // a skip changes nothing
+});
+test("getting it right again on the same day does not push it away", () => {
+  const DAY = 86400000, noon = new Date(2026, 0, 5, 12).getTime(); let x = null;
+  const answer = (outcome, at) => { x = { ...schedule(x, outcome, at), log: [...(x?.log || []), { at: new Date(at).toISOString(), outcome }] }; return x; };
+  const first = answer("right", noon).due; for (const m of [1, 2, 3]) assert.equal(answer("right", noon + m * 60000).due, first);
+  assert.equal(answer("right", noon + 4 * DAY).days, 10); assert.equal(answer("right", noon + 5 * DAY).days, 10); // a day later is too soon to prove much
+  assert.equal(answer("missed", noon + 15 * DAY).days, 1); assert.equal(answer("right", noon + 15 * DAY + 60000).days, 1); // still comes back tomorrow
 });
 
 test("equations", () => {
@@ -71,3 +80,31 @@ test("a fix can draw on axes that are already there", () => {
 });
 
 test("pronunciations are accepted and never spoken", () => { assert.equal(problems("A: Giffen goods\n% Giffen /ɡˈɪfən/\n" + Q), ""); assert.match(problems("A: hi\n% Giffen"), /a pronunciation looks like/); });
+
+test("a lesson says which mode it is", () => {
+  assert.equal(parse(HEAD + "A: hi\n" + Q).lesson.mode, "lesson");
+  const exam = parse("# T | S | course=c mode=exam time=50\nA: Try $x^2$ (again)\n" + Q); assert.deepEqual([exam.lesson.mode, exam.lesson.course, exam.lesson.time, exam.problems], ["exam", "c", 50, []]); // read, not heard, so symbols are fine
+  assert.match(parse("# T | S | course=c | mode=party\nA: hi\n" + Q).problems.join(), /unknown mode "party"/);
+});
+test("a mark can go on a place instead of a thing", () => {
+  const [, mark, plain] = parse(HEAD + "A: hi\n@ axes g 100 100 300 600 xrange=0,3 yrange=0,6\n@ circle 1 3 1 2 on=g\n@ cross 10 20 30 40\n" + Q).lesson.steps[0].board;
+  assert.deepEqual([mark.x, mark.y, mark.w, mark.h].map(Math.round), [200, 200, 100, 200]); assert.deepEqual([plain.x, plain.y, plain.w, plain.h], [10, 20, 30, 40]);
+  assert.match(problems("A: hi\n@ circle"), /circle x y w h/);
+});
+test("text in quotes is always text", () => {
+  const { lesson, problems } = parse(HEAD + 'A: hi\n@ text eq "y=5" 100 200\n@ dot e 40 20 "x=4"\n@ note eq "v=5"\n' + Q), [a, b, c] = lesson.steps[0].board;
+  assert.deepEqual([problems, a.text, a.x, a.y, b.label, c.text], [[], "y=5", 100, 200, "x=4", "v=5"]);
+  assert.match(parse(HEAD + 'A: hi\n@ text eq "hi" 100 200 colour=red\n' + Q).problems.join(), /no option "colour"/);
+});
+test("a board can be set up before anybody speaks", () => {
+  const { lesson, problems } = parse(HEAD + '@ page "Start"\n@ box a "A" 100 200\nA: hi\n@ circle a\n' + Q);
+  assert.deepEqual([problems, lesson.steps[0].board.map((c) => c.op)], [[], ["page", "box", "circle"]]);
+});
+test("a picture can be named with its ending", () => {
+  const { lesson, problems } = parse(HEAD + "A: hi\n@ image p mine.png 40 120 500\n" + Q, { images: ["mine"] });
+  assert.deepEqual([problems, lesson.steps[0].board[0].name], [[], "mine"]);
+});
+test("a part added later draws its board with its own first line", () => {
+  const r = parse(HEAD + `A: Old.\n${Q}A: Old end.\n---\n@ page "New"\n@ text t "x" 10 200\nA: New.\n? r type concept=k points=4 "Now?"\n= Yes.\n`), [, , end, fresh, ask] = r.lesson.steps;
+  assert.deepEqual([r.problems, end.board.length, fresh.board.map((c) => c.op), ask.points, ask.prompt], [[], 0, ["page", "text"], 4, "Now?"]);
+});

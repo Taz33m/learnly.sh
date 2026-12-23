@@ -20,9 +20,19 @@ Or do it yourself: copy `skills/learnly` into `~/.claude/skills/` for Claude Cod
 
 The first lesson downloads a voice model once, about 340 MB.
 
+## Say what you need
+
+| You say | You get |
+|---|---|
+| "Teach me price ceilings." | **A lesson.** Two hosts talk it through while they draw, and stop to make you answer. |
+| "Quiz me, I've got ten minutes." | **A review.** The ideas you are about to forget, mixed up, in situations you have not seen. |
+| "Midterm's Tuesday. Test me." | **A practice exam.** Your course's kind of questions, silent until you hand it in, then marked on your own drawings. |
+
+All three share one memory of what you missed and what you wrote, so each one makes the next one fit you better.
+
 ## How it works
 
-Learnly is a skill. Your agent writes each lesson as a text file, and Learnly gives it everything else:
+Learnly is a skill. Your agent writes each session as a text file, and Learnly gives it everything else:
 
 - **A player** with two voices and a live Excalidraw whiteboard
 - **Things to draw with**: graphs from equations, LaTeX math, diagrams, and any Excalidraw shape
@@ -38,8 +48,8 @@ AI makes mistakes. If a lesson disagrees with your textbook, trust the book.
 
 ```bash
 npm install
-npm test         # the lesson format
-npm run smoke    # plays a whole lesson in a silent Chrome, as both student and tutor
+npm test         # the file format and the voice script
+npm run smoke    # plays lessons, a review and exams in a silent Chrome, as both student and tutor
 npm run site     # builds the website into _site
 ```
 

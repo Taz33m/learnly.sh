@@ -20,7 +20,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", 
 const load = (name, empty) => { try { return JSON.parse(readFileSync(join(HOME, name), "utf8")); } catch { return empty; } };
 const save = (name, data) => {
   mkdirSync(HOME, { recursive: true });
-  const tmp = join(HOME, `.${name}.tmp`);
+  const tmp = join(HOME, `.${name.replace("/", "-")}.tmp`);
   writeFileSync(tmp, JSON.stringify(data, null, 1));
   renameSync(tmp, join(HOME, name));
 };
@@ -31,147 +31,291 @@ const fail = (msg) => { console.error(msg); process.exit(1); };
 
 // "lesson.txt" keeps its recordings in "lesson.audio", one numbered file per spoken line
 const audioDir = (file) => join(dirname(file), stem(basename(file)) + ".audio");
-const recordings = (file) => Object.fromEntries(files(audioDir(file)).filter((f) => /^\d+\.(mp3|wav|m4a|ogg)$/i.test(f)).map((f) => [Number(stem(f)), f]));
+const PICTURE = /\.(png|jpe?g|webp|svg)$/i;
+/** The recordings that match what the lines say now, by line number. */
+function recordings(file, steps) {
+  let said = {};
+  try { said = JSON.parse(readFileSync(join(audioDir(file), "lines.json"), "utf8")); } catch {}
+  const text = Object.fromEntries(steps.filter((s) => s.type === "say").map((s) => [s.n, s.text]));
+  return Object.fromEntries(files(audioDir(file)).filter((f) => /^\d+\.(mp3|wav|m4a|ogg)$/i.test(f)).map((f) => [Number(stem(f)), f]).filter(([n, f]) => text[n] && (!said[f] || said[f][1] === text[n])));
+}
 // Once the answer is drawn, a fix can point at its parts too
+const quiet = (l) => l.lesson.mode === "exam"; // read, not heard
 const answerIds = (ask) => [...ask.ids, ...ask.refBoard.map((c) => c.id).filter(Boolean)];
-function readLesson(path) {
+/** Read a lesson, with an optional part that is about to be added to it. */
+function readLesson(path, part) {
   const file = resolve(path);
   if (!existsSync(file)) throw new Error(`No lesson at ${file}`);
-  const dir = dirname(file), images = {}, audio = recordings(file);
-  for (const f of files(join(dir, "img"))) images[stem(f)] = f;
-  const l = { file, dir, audio, images, ...parse(readFileSync(file, "utf8"), { images: Object.keys(images) }) };
-  l.fixes = 0;
+  const dir = dirname(file), images = {}, odd = [];
+  for (const f of files(join(dir, "img"))) if (PICTURE.test(f)) images[stem(f)] = f; else if (!f.startsWith(".")) odd.push(f);
+  let text = readFileSync(file, "utf8").trimEnd() + "\n";
+  const before = text.split("\n").length;
+  if (part) text += "---\n" + readFileSync(part, "utf8").trim() + "\n";
+  const l = { file, dir, images, text, ...parse(text, { images: Object.keys(images) }) };
+  if (part) for (const list of [l.problems, l.warnings]) list.splice(0, Infinity, ...list.map((p) => p.replace(/^line (\d+)/, (all, n) => (n > before ? `new part, line ${n - before}` : all))));
+  l.audio = recordings(file, l.lesson.steps);
+  l.fixes = l.fixLines = l.fixVoices = 0;
+  for (const f of odd) l.warnings.push(`img/${f} cannot be shown. Convert it to PNG or JPEG`);
   // Prepared fixes: fixes/<question>-<anything>.txt
   for (const f of files(join(dir, "fixes")).filter((f) => f.endsWith(".txt"))) {
-    const ask = l.lesson.steps.find((s) => s.type === "ask" && f.startsWith(s.id + "-"));
-    if (!ask) { l.problems.push(`fixes/${f}: the name should start with a question id, such as "${l.lesson.steps.find((s) => s.type === "ask")?.id || "id"}-hint.txt"`); continue; }
+    const ask = l.lesson.steps.filter((s) => s.type === "ask" && f.startsWith(s.id + "-")).sort((a, b) => b.id.length - a.id.length)[0];
+    if (!ask) { l.warnings.push(`fixes/${f} is not used: prepared fixes are named after a question, such as "${l.lesson.steps.find((s) => s.type === "ask")?.id || "id"}-hint.txt"`); continue; }
     l.fixes++;
-    for (const p of parse(readFileSync(join(dir, "fixes", f), "utf8"), { fix: true, ids: answerIds(ask), graphs: ask.graphs }).problems) l.problems.push(`fixes/${f}: ${p}`);
+    const r = parse(readFileSync(join(dir, "fixes", f), "utf8"), { fix: true, ids: f === `${ask.id}-answer.txt` ? answerIds(ask) : ask.ids, graphs: ask.graphs, images: Object.keys(images), silent: quiet(l) });
+    l.fixLines += r.lesson.steps.length; l.fixVoices += Object.keys(recordings(join(dir, "fixes", f), r.lesson.steps)).length;
+    for (const p of r.problems) l.problems.push(`fixes/${f}: ${p}`);
   }
   return l;
 }
-const lessonId = (file) => createHash("sha256").update(resolve(file)).digest("hex").slice(0, 10);
+const lessonId = (file, draft = "") => createHash("sha256").update(realpathSync.native(file) + draft).digest("hex").slice(0, 10); // the same file by any path is the same lesson
 
 // ---- what the student knows: one entry per idea per course
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+/** When an idea comes back. shaky: right, but with a guess, a hint, a second try or marks lost. */
 export function schedule(prev, outcome, now = Date.now()) {
-  const before = prev?.days || 0;
-  const days = outcome === "right" ? (before ? Math.min(180, Math.round(before * 2.5)) : 4)
-    : outcome === "shaky" ? Math.max(2, before) : 1; // shaky: right, but a guess or a second try
+  const tried = prev?.log?.filter((l) => l.outcome !== "skipped"), before = tried && !tried.length ? 0 : prev?.days || 0, last = tried?.at(-1)?.at;
+  if (outcome === "skipped" && prev) return { days: prev.days, due: prev.due };
+  if (outcome === "missed" || outcome === "skipped") return { days: 1, due: now + DAY };
+  if (last && sameDay(last, now)) return { days: before, due: prev.due }; // again on the same day shows little, so it changes nothing
+  const waited = last ? Math.min(before, (now - Date.parse(last)) / DAY) : before;
+  const days = outcome === "shaky" ? Math.max(2, before) : before ? Math.min(180, Math.max(before, Math.round(waited * 2.5))) : 4;
   return { days, due: now + days * DAY };
 }
-function remember({ course, concept, outcome, mistake, prompt, lesson }) {
-  const h = load("history.json", {}), key = `${course}/${concept}`, prev = h[key];
-  const log = [...(prev?.log || []), { at: new Date().toISOString(), outcome, mistake, prompt, lesson }].slice(-50);
-  h[key] = { course, concept, ...schedule(prev, outcome), log };
+/** Work out an idea again from its whole history, after a mark was corrected. */
+const replay = (log) => log.reduce((x, e) => ({ ...schedule(x, e.outcome, Date.parse(e.at)), log: [...(x?.log || []), e] }), null);
+function remember(l, step, entry) {
+  const h = load("history.json", {}), course = l.lesson.course, concept = step.concept, key = `${course}/${concept}`, prev = h[key];
+  const log = [...(prev?.log || []), { at: new Date().toISOString(), prompt: step.prompt, lesson: lessonId(l.file), ...entry }].slice(-50);
+  h[key] = { course, concept, ...schedule(prev, entry.outcome), log };
   save("history.json", h);
 }
-function dueList(course) {
-  return Object.values(load("history.json", {})).filter((x) => x.due <= Date.now() && (!course || x.course === course)).sort((a, b) => a.due - b.due)
-    .map((x) => ({ course: x.course, concept: x.concept, lastOutcome: x.log.at(-1).outcome, lastQuestion: x.log.at(-1).prompt,
-      mistakes: [...new Set(x.log.map((l) => l.mistake).filter(Boolean))].slice(-3) }));
+/** Ideas to bring back today, the least practised first. */
+function dueList(course, all) {
+  const tonight = new Date().setHours(24, 0, 0, 0);
+  const tried = (x) => x.log.filter((l) => l.outcome !== "skipped"), daysSeen = (x) => new Set(tried(x).map((l) => l.at.slice(0, 10))).size;
+  const list = Object.values(load("history.json", {})).filter((x) => (all || x.due < tonight) && (!course || x.course === course)).sort((a, b) => daysSeen(a) - daysSeen(b) || a.due - b.due);
+  return (all ? list : list.slice(0, 8)).map((x) => ({ course: x.course, concept: x.concept, daysPractised: daysSeen(x), due: new Date(x.due).toDateString(),
+    lastTimes: x.log.slice(-3).reverse().map(({ at, outcome, prompt, wrote, wantedHelpWith, sure, mistake, helped, picture }) => ({ when: new Date(at).toDateString(), outcome, question: prompt, theyWrote: wrote || undefined, wantedHelpWith, howSure: sure, mistake, helped, picture })) }));
 }
 
-// ---- local server: the player page on one side, the agent's commands on the other
 function serve() {
-  const token = randomBytes(12).toString("hex");
-  const answers = new Map(), looks = new Map(), queue = [], waiters = new Set();
-  let lastSeen = Date.now(), lastWait = 0, lastPage = Date.now();
-  const agentHere = () => waiters.size > 0 || Date.now() - lastWait < 20000;
-  const push = (event) => { queue.push(event); for (const w of [...waiters]) w(); };
-  const find = (id) => { const p = load("library.json", {})[id]?.file; if (!p) throw new Error("That lesson is not open"); return readLesson(p); };
+  const old = load("address.json", {}), token = old.token || randomBytes(12).toString("hex"); // the same address every time, so bookmarks work
+  const answers = new Map(), looks = new Map(), queue = [], waiters = new Set(), lastWait = {}, lastPage = {}; // by lesson; "" is any lesson
+  let lastSeen = Date.now();
+  const busy = (lesson) => [...answers.values()].some((a) => a.lesson === lesson && a.taken && !a.reply && !a.revealed && Date.now() - a.taken < 180000);
+  const agentHere = (lesson) => [...waiters].some((w) => !w.lesson || w.lesson === lesson) || Date.now() - Math.max(lastWait[lesson] || 0, lastWait[""] || 0) < 20000 || busy(lesson);
+  const push = (a) => { queue.push(a); for (const w of [...waiters]) if (!w.lesson || w.lesson === a.lesson) return w.finish(); };
+  const find = (id) => { const x = load("library.json", {})[id]; if (!x) throw new Error("That lesson is not open"); return readLesson(x.file, x.then); };
   const question = (id, q) => {
     const l = find(id), step = l.lesson.steps.find((s) => s.type === "ask" && s.id === q);
     if (!step) throw new Error("No such question");
     return { l, step };
   };
-  const mark = (id, q, outcome) => { const lib = load("library.json", {}); lib[id].done = { ...lib[id].done, [q]: outcome }; save("library.json", lib); };
+  const card = (l) => ({ file: l.file, title: l.lesson.title, summary: l.lesson.summary, course: l.lesson.course, mode: l.lesson.mode, prompts: Object.fromEntries(l.lesson.steps.filter((s) => s.type === "ask").map((s) => [s.id, s.prompt])) });
+  const library = (change) => { const lib = load("library.json", {}); change(lib); save("library.json", lib); };
+  const mark = (id, q, outcome) => library((lib) => { lib[id].done = { ...lib[id].done, [q]: outcome }; });
+
+  // Everything the student sends is kept on disk with its id, so a restart loses nothing.
+  const keep = (a) => { answers.set(a.id, a); save(`answers/${a.id}.json`, a); return a; };
+  const get = (id) => { const a = answers.get(id) || (/^[0-9a-f]+$/.test(id) && load(`answers/${id}.json`, null)); if (a) answers.set(id, a); return a || null; };
+  const send = (lesson, event, { png, ...more } = {}, extra = {}) => {
+    const id = randomBytes(5).toString("hex"), picture = png ? join(HOME, "answers", `${id}.png`) : undefined, x = load("library.json", {})[lesson], began = load(`work/${lesson}.json`, {}).began;
+    mkdirSync(join(HOME, "answers"), { recursive: true });
+    if (png) writeFileSync(picture, Buffer.from(png.split(",")[1], "base64"));
+    const agent = agentHere(lesson), a = keep({ id, lesson, at: Date.now(), picture, ...extra, event: { event, id, lesson: x.title, file: x.file, minutesSoFar: began ? Math.round((Date.now() - began) / 60000) : undefined, ...more, boardPicture: picture } });
+    push(a);
+    return { answer: id, agent };
+  };
+  const drop = (id) => { const i = queue.findIndex((a) => a.id === id); if (i >= 0) queue.splice(i, 1); };
+  /** Is anybody still waiting for this? An exam waits as long as it takes. */
+  const open = (a) => a.event.event === "shown" ? !a.taken && Date.now() - a.at < 600000 : !a.reply && !a.blank && !(a.onPaper ? a.recorded : a.revealed) && (a.held || a.onPaper || a.event.event === "handed in" || Date.now() - a.at < (a.event.event === "finished" ? 600000 : DAY / 2));
+  for (const f of files(join(HOME, "answers")).filter((f) => f.endsWith(".json"))) { const a = load(`answers/${f}`, null); if (a && open(a)) { answers.set(a.id, a); queue.push(a); } }
+  queue.sort((a, b) => a.at - b.at);
+  const nextFor = (lesson) => {
+    const mine = (a) => !lesson || a.lesson === lesson;
+    for (let i = 0; i < queue.length; i++) if (mine(queue[i])) { const [a] = queue.splice(i--, 1), now = get(a.id); if (open(now)) return now; }
+    // Handed over earlier and never answered: the agent may have been cut off
+    return late(lesson);
+  };
+  const late = (lesson) => [...answers.values()].find((a) => (!lesson || a.lesson === lesson) && a.taken && !a.remind && Date.now() - a.taken > 300000 && open(a) && a.event.event !== "finished");
+
+  const outcomeOf = (a, verdict) => (verdict === "right" ? (a.sure === "guess" || a.attempt > 1 || a.hints ? "shaky" : "right") : verdict === "partly" ? "shaky" : "missed");
+  /** Put a judged answer in the student's history. A second mark for the same answer corrects the first. */
+  const record = (a, outcome, mistake) => {
+    if (a.recorded === outcome && !mistake) return;
+    const { l, step } = question(a.lesson, a.q), hint = [...answers.values()].filter((x) => x.lesson === a.lesson && x.q === a.q && x.wantsHint && x.at <= a.at).at(-1);
+    if (a.recorded) {
+      const h = load("history.json", {}), key = Object.keys(h).find((k) => h[k].log?.some((e) => e.answer === a.id));
+      if (key) { h[key] = { ...h[key], ...replay(h[key].log.map((e) => (e.answer === a.id ? { ...e, outcome, mistake: outcome === "right" ? undefined : mistake || e.mistake } : e))) }; save("history.json", h); }
+    } else remember(l, step, { answer: a.id, outcome, mistake: mistake || (outcome === "right" ? undefined : hint?.reply?.mistake), wrote: a.wrote || undefined, wantedHelpWith: hint?.wrote || undefined, sure: a.sure, helped: a.hints ? true : undefined, picture: a.picture });
+    mark(a.lesson, a.q, outcome); keep({ ...a, recorded: outcome });
+  };
+  const outgoing = (l, id, done = {}) => l.lesson.steps.map((s) => s.type === "ask" ? { type: "ask", id: s.id, kind: s.kind, prompt: s.prompt, points: s.points, done: done[s.id] } : { ...s, audio: l.audio[s.n] && `file/${id}/audio/${l.audio[s.n]}` });
+  /** A prepared or written reply, with its recordings if it has any. */
+  const spoken = (l, file, ids, graphs) => {
+    const f = parse(readFileSync(file, "utf8"), { fix: true, ids, graphs, images: Object.keys(l.images), silent: quiet(l) }), heard = recordings(file, f.lesson.steps);
+    if (f.problems.length) throw new Error("Not sent:\n" + f.problems.join("\n"));
+    return f.lesson.steps.map((s) => heard[s.n] ? { ...s, audio: `data:${TYPES[extname(heard[s.n]).toLowerCase()]};base64,${readFileSync(join(audioDir(file), heard[s.n])).toString("base64")}` } : s);
+  };
+  const fixFile = (l, step, kind) => join(l.dir, "fixes", `${step.id}-${kind}.txt`);
+  const prepared = (l, step, kind) => { const f = fixFile(l, step, kind); try { return existsSync(f) ? spoken(l, f, kind === "answer" ? answerIds(step) : step.ids, step.graphs) : []; } catch { return []; } };
+  /** Add the next part to an open lesson. Nothing is written unless the whole lesson still checks. */
+  const grow = (id, part) => {
+    const { file } = load("library.json", {})[id], l = readLesson(file, part);
+    if (l.problems.length) throw new Error("Not sent:\n" + l.problems.join("\n"));
+    const tmp = file + ".tmp"; writeFileSync(tmp, l.text); renameSync(tmp, file);
+    library((lib) => { Object.assign(lib[id], card(l)); });
+  };
+  const voiceOf = (l) => { let busy = false; try { busy = Date.now() - statSync(join(audioDir(l.file), ".recording")).mtimeMs < 120000; } catch {}
+    return { recording: busy, recorded: Object.keys(l.audio).length, lines: l.lesson.steps.filter((s) => s.type === "say").length }; };
+
+  /** Points on a paper: what an answer got, and how the whole paper stands. */
+  const pointsOf = (a, worth) => worth && [a.reply?.points ?? { right: worth, shaky: worth / 2 }[a.recorded] ?? 0, worth];
+  const standing = (ids) => {
+    const on = ids.map(get).filter(Boolean).map((a) => ({ marked: a.reply || a.recorded, p: pointsOf(a, question(a.lesson, a.q).step.points) })), left = on.filter((x) => !x.marked).length;
+    return [on.every((x) => x.p) && `${on.reduce((t, x) => t + (x.marked ? x.p[0] : 0), 0)} of ${on.reduce((t, x) => t + x.p[1], 0)} points`, left && `${left} still to mark`].filter(Boolean).join(", ") || undefined;
+  };
+  const unanswered = (x) => Object.keys(x.prompts || {}).filter((q) => !x.done?.[q] || x.done[q] === "skipped");
 
   const api = {
-    "GET ping": ({ page }) => { if (page) lastPage = Date.now(); return { agent: agentHere(), version: VERSION }; },
-    "GET library": () => ({ due: dueList().length, lessons: Object.entries(load("library.json", {})).filter(([, x]) => existsSync(x.file)).reverse()
-      .map(([id, x]) => ({ id, title: x.title, course: x.course, left: x.asks.filter((a) => !x.done?.[a] || x.done[a] === "skipped").length })) }),
-    "GET lesson": ({ id }) => {
-      const l = find(id), done = load("library.json", {})[id].done || {};
-      // Answers stay here until the student has tried.
-      const steps = l.lesson.steps.map((s) => s.type === "ask" ? { type: "ask", id: s.id, kind: s.kind, prompt: s.prompt, done: done[s.id] } : { ...s, audio: l.audio[s.n] && `file/${id}/audio/${l.audio[s.n]}` });
-      return { id, title: l.lesson.title, summary: l.lesson.summary, course: l.lesson.course, steps, images: l.images };
+    "GET ping": ({ page }) => { if (page) lastPage[page] = Date.now(); return { agent: agentHere(page), version: VERSION, pid: process.pid }; },
+    "GET library": () => ({ lessons: Object.entries(load("library.json", {})).filter(([, x]) => !x.draft && existsSync(x.file)).reverse()
+      .map(([id, x]) => ({ id, title: x.title, summary: x.summary, course: x.course, mode: x.mode || "lesson", later: x.later, left: unanswered(x).length })) }),
+    "GET lesson": ({ id, look, tab }) => {
+      const l = find(id), mine = load("library.json", {})[id], work = load(`work/${id}.json`, null);
+      if (tab && !look && work) save(`work/${id}.json`, { ...work, tab: Number(tab) }); // the newest tab owns the work
+      if (mine.later && !look) library((lib) => { delete lib[id].later; });
+      return { id, title: l.lesson.title, summary: l.lesson.summary, course: l.lesson.course, mode: l.lesson.mode, time: l.lesson.time, steps: outgoing(l, id, mine.done), images: l.images, work, voice: voiceOf(l) };
     },
-    "POST answer": ({ id, q, text, sure, png, ink, attempt }) => {
-      const { l, step } = question(id, q), key = randomBytes(5).toString("hex");
-      let board;
-      if (png) { mkdirSync(join(HOME, "answers"), { recursive: true }); board = join(HOME, "answers", `${key}.png`); writeFileSync(board, Buffer.from(png.split(",")[1], "base64")); }
-      const before = [...answers.values()].filter((a) => a.id === id && a.q === q).at(-1);
-      answers.set(key, { id, q, sure, attempt, step, ink, course: l.lesson.course });
-      const agent = agentHere();
-      push({ event: "answer", answer: key, attempt, question: step.prompt, concept: step.concept, kind: step.kind, studentWrote: text || "", howSure: sure, boardPicture: board,
-        sameDrawingAsLastTry: before && step.kind === "draw" ? before.ink === ink : undefined,
-        correctAnswer: step.ref, likelyMistakes: step.mistakes, onTheBoard: step.ids });
-      return { answer: key, agent };
+    // What comes after the last step the page has. If the file was edited meanwhile, look for that step instead of counting
+    "GET more": ({ id, from, last }) => {
+      const l = find(id), all = outgoing(l, id), same = (s) => !last || (s && (s.id || s.text) === last);
+      return { steps: all.slice(same(all[from - 1]) ? Number(from) : all.findLastIndex(same) + 1 || all.length), images: l.images };
     },
-    "GET reply": ({ answer }) => { const a = answers.get(answer); if (a?.reply) a.seen = true; return a ? { taken: !!a.taken, reply: a.reply } : { gone: true }; },
-    "POST reveal": ({ answer }) => { const a = answers.get(answer); a.revealed = true; const i = queue.findIndex((e) => e.answer === answer); if (i >= 0) queue.splice(i, 1);
-      return { ref: a.step.ref, board: a.step.refBoard }; },
-    "POST self": ({ answer, got }) => { const a = answers.get(answer), outcome = !got ? "missed" : a.sure === "guess" || a.attempt > 1 ? "shaky" : "right";
-      remember({ course: a.course, concept: a.step.concept, outcome, prompt: a.step.prompt, lesson: a.id }); mark(a.id, a.q, outcome); return { outcome }; },
-    // For the agent to see its own boards: every page, drawn answer and fix
+    "GET voice": ({ id, n }) => { const l = find(id); return { ...voiceOf(l), audio: n && l.audio[n] && `file/${id}/audio/${l.audio[n]}` }; },
+    "POST work": ({ id, work, tab = 0 }) => {
+      find(id); if ((load(`work/${id}.json`, {}).tab || 0) > tab) return { moved: true };
+      mkdirSync(join(HOME, "work"), { recursive: true }); save(`work/${id}.json`, { ...work, tab }); return {};
+    },
+    "POST answer": ({ id, q, text, sure, png, ink, attempt, hints, hint, held, drew, ids, graphs, boxes, replaces }) => {
+      const { l, step } = question(id, q), before = replaces ? get(replaces) : [...answers.values()].filter((a) => a.lesson === id && a.q === q).at(-1), old = held && before?.held && before;
+      if (old) { keep({ ...old, revealed: true }); drop(old.id); }
+      const sent = send(id, "answer", { png, wantsHint: hint || undefined, preparedHint: hint && existsSync(fixFile(l, step, "hint")) ? fixFile(l, step, "hint") : undefined, waitsForHandIn: held || undefined, replaces: old?.id, worth: step.points, attempt, hintsSoFar: hints || undefined, question: step.prompt, concept: step.concept, kind: step.kind, studentWrote: text || "", howSure: sure, studentDrew: drew,
+        sameDrawingAsLastTry: before && step.kind === "draw" && !held ? before.ink === ink : undefined, correctAnswer: step.ref, likelyMistakes: step.mistakes, onTheBoard: ids || step.ids }, { q, sure, attempt, hints, ink, held, ids, graphs, boxes, wantsHint: hint, wrote: text });
+      if (hint && !sent.agent) { drop(sent.answer); keep({ ...get(sent.answer), revealed: true }); return { ...sent, prepared: prepared(l, step, "hint") }; }
+      return sent;
+    },
+    // The student asks something in the middle of a lesson
+    "POST ask": ({ id, text, png, during, comingUp, step, drew, ids, graphs, boxes }) => send(id, "question", { png, studentAsked: text, during, comingUp, studentDrew: drew, onTheBoard: ids }, { step, ids, graphs, boxes }),
+    "GET reply": ({ answer }) => { const a = get(answer); if (a?.reply && !a.seen) keep({ ...a, seen: true }); return a ? { taken: !!a.taken, reply: a.reply, agent: agentHere(a.lesson) } : { gone: true }; },
+    // The agent was here a moment ago, but no hint came
+    "POST hint": ({ answer }) => { const a = get(answer), { l, step } = question(a.lesson, a.q); keep({ ...a, revealed: true }); drop(answer); return { prepared: prepared(l, step, "hint") }; },
+    "POST reveal": ({ answer }) => { const a = get(answer), { step } = question(a.lesson, a.q); keep({ ...a, revealed: true }); if (!a.onPaper) drop(answer); return { ref: step.ref, board: step.refBoard }; }, // on a paper, a mark is still welcome until they give their own
+    "POST self": ({ answer, got }) => { const a = get(answer), outcome = outcomeOf(a, got); record(a, outcome); return { outcome }; },
+    // "Show me": the prepared answer, straight away
+    "POST show": ({ id, q, text, hints }) => {
+      const { l, step } = question(id, q), a = get(send(id, "shown", { question: step.prompt, concept: step.concept, studentWrote: text || "", hintsSoFar: hints, note: "They asked to see the answer and have it now. No reply needed." }, { q, wrote: text, hints: 1, revealed: true }).answer);
+      record(a, "missed");
+      return { ref: step.ref, board: step.refBoard, steps: prepared(l, step, "answer") };
+    },
+    "POST skip": ({ id, q }) => { const { l, step } = question(id, q); remember(l, step, { outcome: "skipped" }); mark(id, q, "skipped"); return {}; },
+    "POST handin": ({ id, answers: sent, blank, expected, minutes }) => {
+      const l = find(id);
+      const blanks = blank.map((q) => { // a blank has an id too, so the answer can be explained on its board
+        const { step } = question(id, q), a = randomBytes(5).toString("hex"), was = [...answers.values()].filter((x) => x.lesson === id && x.q === q && x.held && !x.revealed).at(-1);
+        if (was) { keep({ ...was, revealed: true }); drop(was.id); }
+        remember(l, step, { answer: a, outcome: "missed", mistake: "left blank" }); mark(id, q, "missed");
+        return keep({ id: a, lesson: id, q, at: Date.now(), blank: true, onPaper: true, recorded: "missed", event: { event: "answer", id: a, question: step.prompt, worth: step.points, theyErased: was ? was.wrote || "a drawing" : undefined, correctAnswer: step.ref } });
+      });
+      const list = sent.map(get).filter(Boolean), paper = [...list, ...blanks].map((a) => a.id);
+      for (const a of list) { const b = keep({ ...a, held: false, onPaper: true }); if (b.reply) record(b, outcomeOf(b, b.reply.verdict), b.reply.mistake); }
+      const handed = send(id, "handed in", { score: standing(paper), theyExpected: expected || undefined, minutesTaken: minutes, leftBlank: blanks.map((a) => a.event), stillToMark: list.filter((a) => !a.reply).map((a) => a.event), marked: list.filter((a) => a.reply).map((a) => ({ question: a.q, verdict: a.reply.verdict, points: a.reply.points, said: a.reply.say })) }, { paper });
+      for (const x of paper) keep({ ...get(x), paper });
+      return { ...handed, blanks: Object.fromEntries(blanks.map((a) => [a.q, a.id])) };
+    },
+    "GET marks": ({ answers: ids }) => ({ marks: ids.split(",").map(get).filter((a) => a?.reply || a?.recorded).map((a) => { const { step } = question(a.lesson, a.q); return { q: a.q, say: a.reply?.say, verdict: a.blank ? "blank" : a.reply?.verdict || { right: "right", shaky: "partly" }[a.recorded] || "wrong", points: pointsOf(a, step.points), steps: a.reply?.steps || [], ref: step.ref, board: step.refBoard }; }) }),
+    "POST finished": ({ id }) => { const x = load("library.json", {})[id]; return send(id, "finished", { lesson: x.title, mode: x.mode, results: x.done || {}, unanswered: unanswered(x), about: "right: alone and sure. shaky: with a hint, a second try or a guess", note: "Reply with one closing sentence, or bring back what they missed with --then." }); },
     "GET drafts": ({ id }) => {
       const l = find(id);
       return Object.fromEntries(l.lesson.steps.filter((s) => s.type === "ask").map((s) => [s.id, { answer: s.refBoard,
         fixes: files(join(l.dir, "fixes")).filter((f) => f.endsWith(".txt") && f.startsWith(s.id + "-")).map((f) => ({ name: stem(f),
-          steps: parse(readFileSync(join(l.dir, "fixes", f), "utf8"), { fix: true, ids: answerIds(s), graphs: s.graphs }).lesson.steps })) }]));
+          steps: parse(readFileSync(join(l.dir, "fixes", f), "utf8"), { fix: true, ids: answerIds(s), graphs: s.graphs, images: Object.keys(l.images), silent: quiet(l) }).lesson.steps })) }]));
     },
-    "POST looked": ({ id, sheets, problems }) => {
-      const dir = join(HOME, "look", id);
-      rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-      looks.set(id, { boards: sheets.map((s, k) => { const f = join(dir, `boards-${k + 1}.png`); writeFileSync(f, Buffer.from(s.split(",")[1], "base64")); return f; }), problems });
+    "POST looked": ({ id, on, sheets, problems, warnings }) => {
+      const dir = join(HOME, "look", on ? "replies" : id), reply = on && looks.get("on:" + on);
+      if (!on) rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+      looks.set(id, { boards: sheets.map((s, k) => { const f = join(dir, reply ? `${reply.name}-${on}.png` : `boards-${k + 1}.png`); writeFileSync(f, Buffer.from(s.split(",")[1], "base64")); return f; }), problems, warnings });
       return {};
     },
     "GET looked": async ({ id, fresh }) => { if (fresh) looks.delete(id); for (let t = 0; !fresh && !looks.has(id) && t < 200; t++) await new Promise((r) => setTimeout(r, 100)); return looks.get(id) || { waiting: true }; },
-    "POST skip": ({ id, q }) => { const { l, step } = question(id, q); remember({ course: l.lesson.course, concept: step.concept, outcome: "skipped", prompt: step.prompt, lesson: id }); mark(id, q, "skipped"); return {}; },
-    "POST finished": ({ id }) => { const x = load("library.json", {})[id]; push({ event: "finished", lesson: x.title, results: x.done || {}, unanswered: x.asks.filter((a) => !x.done?.[a] || x.done[a] === "skipped") }); return {}; },
-    // From the agent's commands
-    "POST open": ({ file }) => {
-      const l = readLesson(file), id = lessonId(file), lib = load("library.json", {}), old = lib[id];
-      delete lib[id];
-      lastPage = Date.now();
-      lib[id] = { file: l.file, title: l.lesson.title, course: l.lesson.course, asks: l.lesson.steps.filter((s) => s.type === "ask").map((s) => s.id), done: old?.done };
-      save("library.json", lib);
+    // Try a reply out of sight, on the board the student is looking at
+    "POST preview": ({ answer, fix }) => {
+      const a = get(answer); if (!a) throw new Error(`Nothing with the id "${answer}" is waiting`);
+      const { l, step } = a.q ? question(a.lesson, a.q) : { l: find(a.lesson), step: { ids: [], graphs: {}, refBoard: [] } }, shown = a.q && !a.wantsHint && (a.held || a.onPaper || a.attempt > 1); // is our answer on the board by then?
+      looks.set("on:" + answer, { name: stem(basename(fix)), before: a.q ? l.lesson.steps.indexOf(step) : (a.step ?? -1) + 1, answer: shown ? step.refBoard : [], steps: spoken(l, fix, [...(a.ids || step.ids), ...(shown ? answerIds(step) : [])], { ...step.graphs, ...a.graphs }), boxes: a.boxes || {}, picture: a.picture && `data:image/png;base64,${readFileSync(a.picture).toString("base64")}` });
+      return { id: a.lesson };
+    },
+    "GET preview": ({ answer }) => looks.get("on:" + answer),
+    "POST open": ({ file, later, looking, then }) => {
+      const l = readLesson(file, then), id = lessonId(file, then ? "+" : "");
+      library((lib) => {
+        const was = lib[id];
+        if (looking && was && !was.draft) return;
+        const now = card(l), same = Object.keys(now.prompts).filter((q) => was?.prompts?.[q] === now.prompts[q]); // a file can be written again with new questions
+        if (was && !same.length) rmSync(join(HOME, "work", `${id}.json`), { force: true });
+        delete lib[id];
+        lib[id] = { ...now, done: Object.fromEntries(same.filter((q) => was.done?.[q]).map((q) => [q, was.done[q]])), later: later || undefined, draft: looking || undefined, then };
+      });
+      if (!later) lastPage[id] = Date.now();
       return { id };
     },
-    "GET wait": ({ seconds }, req) => new Promise((done) => {
+    "GET wait": ({ seconds, id }, req) => new Promise((done) => {
       let timer;
-      const finish = () => { clearTimeout(timer); waiters.delete(finish); lastWait = Date.now();
-        const e = queue.shift(); if (e?.answer) answers.get(e.answer).taken = true; done(e || { event: Date.now() - lastPage > 100000 ? "closed" : "still watching" }); };
-      if (queue.length) return finish();
-      waiters.add(finish);
-      timer = setTimeout(finish, Math.min(600, Number(seconds) || 45) * 1000);
-      req.on("close", () => { clearTimeout(timer); waiters.delete(finish); });
+      const w = { lesson: id, finish: () => { clearTimeout(timer); waiters.delete(w); lastWait[id || ""] = Date.now();
+        const a = nextFor(id), seen = id ? lastPage[id] || 0 : Math.max(0, ...Object.values(lastPage)); if (a) keep({ ...a, taken: Date.now(), remind: !!a.taken });
+        done(a ? a.event : { event: Date.now() - seen > 100000 ? "closed" : "still watching" }); } };
+      if (queue.some((a) => (!id || a.lesson === id) && open(get(a.id))) || late(id)) return w.finish();
+      waiters.add(w);
+      timer = setTimeout(w.finish, Math.min(600, Number(seconds) || 45) * 1000);
+      req.on("close", () => { clearTimeout(timer); waiters.delete(w); });
     }),
-    "POST respond": async ({ answer, verdict, say, mistake, fix: fixFile }) => {
-      const a = answers.get(answer);
-      if (!a) throw new Error(`No answer "${answer}" is waiting`);
-      if (a.revealed) return { delivered: false, note: "The student already moved on and checked it themselves." };
-      const showAnswer = verdict === "wrong" && a.attempt > 1;
-      let steps = [];
-      if (fixFile) {
-        const heard = recordings(fixFile);
-        const f = parse(readFileSync(fixFile, "utf8"), { fix: true, ids: showAnswer ? answerIds(a.step) : a.step.ids, graphs: a.step.graphs });
-        if (f.problems.length) throw new Error("Fix not sent:\n" + f.problems.join("\n"));
-        steps = f.lesson.steps.map((s) => heard[s.n] ? { ...s, audio: `data:${TYPES[extname(heard[s.n]).toLowerCase()]};base64,${readFileSync(join(audioDir(fixFile), heard[s.n])).toString("base64")}` } : s);
+    "POST respond": async ({ answer, verdict: judged, points, say, mistake, fix, then }) => {
+      const a = get(answer);
+      if (!a) throw new Error(`Nothing with the id "${answer}" is waiting`);
+      if (a.revealed && !(a.onPaper && !a.recorded)) {
+        if (then) grow(a.lesson, then);
+        return { lesson: a.lesson, delivered: false, note: (a.event.waitsForHandIn && !a.onPaper ? "They changed or erased that answer. If there is a newer one, mark that." : "The student already moved on and checked it themselves.") + (then ? " The new part was added." : "") };
       }
-      if (verdict !== "unclear") {
-        const outcome = verdict !== "right" ? "missed" : a.sure === "guess" || a.attempt > 1 ? "shaky" : "right";
-        remember({ course: a.course, concept: a.step.concept, outcome, mistake, prompt: a.step.prompt, lesson: a.id });
-        mark(a.id, a.q, outcome);
-      }
-      a.reply = { verdict, say, steps, board: showAnswer ? a.step.refBoard : [] };
-      for (let t = 0; t < 30 && !a.seen; t++) await new Promise((r) => setTimeout(r, 100)); // the page looks every second
-      return a.seen ? { delivered: true } : { delivered: false, note: "Saved, but the student has left that question, so they have not seen this. Tell them in chat if it matters." };
+      const l = find(a.lesson), isAnswer = a.event.event === "answer", { step } = a.q ? question(a.lesson, a.q) : { step: { ids: [], graphs: {}, refBoard: [] } }, worth = isAnswer && !a.wantsHint ? step.points : undefined;
+      if (points !== undefined && !worth) throw new Error("Points need a question that is worth some: put points=4 on its ? line");
+      if (points !== undefined && !(points >= 0 && points <= worth)) throw new Error(`That question is worth ${worth}, so --points goes from 0 to ${worth}`);
+      const given = points === undefined ? judged : points === worth ? "right" : points ? "partly" : "wrong", verdict = a.blank ? "wrong" : a.wantsHint && given !== "right" ? "unclear" : given; // asking for a hint is never a mark against them
+      if (mistake && !isAnswer) throw new Error("--mistake is remembered with an answer. Use the id of the answer that showed it");
+      lastWait[a.lesson] = Date.now();
+      if (isAnswer && !verdict) throw new Error(`An answer needs --verdict right, partly, wrong or unclear${worth ? `, or --points out of ${worth}` : ""}`);
+      const onPaper = a.held || a.onPaper;
+      if (onPaper && worth && verdict === "partly" && points === undefined) throw new Error(`Say how many of the ${worth} points it gets: --points`);
+      const earned = worth && (a.blank ? 0 : points ?? { right: worth, wrong: 0 }[verdict]);
+      if (onPaper && verdict === "unclear") throw new Error("On an exam, mark what is there: right, partly or wrong");
+      const showAnswer = isAnswer && (verdict === "wrong" || verdict === "partly") && (onPaper || a.attempt > 1);
+      const ids = [...(a.ids || step.ids), ...(showAnswer ? answerIds(step) : [])];
+      const steps = fix ? spoken(l, fix, ids, { ...step.graphs, ...a.graphs }) : [];
+      if (then) grow(a.lesson, then);
+      const b = keep({ ...a, seen: false, reply: { verdict: isAnswer ? verdict : undefined, points: earned, say, mistake, steps, board: showAnswer ? step.refBoard : [], ref: showAnswer ? step.ref : undefined } });
+      if (isAnswer && b.reply.verdict !== "unclear" && !a.held) record(b, outcomeOf(b, verdict), mistake);
+      if (a.held) return { delivered: "kept until they hand it in", lesson: a.lesson };
+      for (let t = 0; t < 30 && !get(answer).seen && !a.onPaper; t++) await new Promise((r) => setTimeout(r, 100)); // the page looks every second
+      const score = a.paper && standing(a.paper);
+      return a.onPaper || get(answer).seen ? { delivered: true, lesson: a.lesson, score } : { lesson: a.lesson, delivered: false, score, note: a.recorded ? "Their record is corrected, but the page has moved on. Tell them in chat." : "Saved, but the student has left that spot, so they have not seen this. Tell them in chat if it matters." };
     },
   };
 
   const server = createServer(async (req, res) => {
-    const send = (code, type, body) => { res.writeHead(code, { "content-type": type, "cache-control": "no-store", "referrer-policy": "no-referrer" }); res.end(body); };
+    const send = (code, type, body, more) => { res.writeHead(code, { "content-type": type, "content-length": Buffer.byteLength(body), "cache-control": "no-store", "referrer-policy": "no-referrer", ...more }); res.end(body); };
+    const media = (type, body) => { // Safari wants to be able to ask for a part of a recording
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ""), from = m && (m[1] ? Number(m[1]) : Math.max(0, body.length - Number(m[2]))), to = m && Math.min(body.length - 1, m[1] && m[2] ? Number(m[2]) : body.length - 1);
+      return m && from <= to ? send(206, type, body.subarray(from, to + 1), { "content-range": `bytes ${from}-${to}/${body.length}`, "accept-ranges": "bytes" }) : send(200, type, body, { "accept-ranges": "bytes" });
+    };
     try {
       const url = new URL(req.url, "http://127.0.0.1"), [, key, ...rest] = url.pathname.split("/").map(decodeURIComponent);
       if (key !== token || req.headers.host !== `127.0.0.1:${server.address().port}`) return send(404, "text/plain", "Not found");
@@ -181,7 +325,7 @@ function serve() {
       if (rest[0] === "file") {
         const [, id, kind, name] = rest, l = find(id);
         if (!["img", "audio"].includes(kind) || !TYPES[extname(name).toLowerCase()]) return send(404, "text/plain", "Not found");
-        return send(200, TYPES[extname(name).toLowerCase()], readFileSync(join(kind === "img" ? join(l.dir, "img") : audioDir(l.file), basename(name))));
+        return media(TYPES[extname(name).toLowerCase()], readFileSync(join(kind === "img" ? join(l.dir, "img") : audioDir(l.file), basename(name))));
       }
       const handler = api[`${req.method} ${rest[0]}`];
       if (!handler) return send(404, "text/plain", "Not found");
@@ -190,8 +334,17 @@ function serve() {
       send(200, "application/json", JSON.stringify(await handler(args, req)));
     } catch (e) { send(400, "application/json", JSON.stringify({ error: e.message })); }
   });
-  server.listen(0, "127.0.0.1", () => save("server.json", { url: `http://127.0.0.1:${server.address().port}/${token}/`, pid: process.pid }));
-  setInterval(() => { if (!waiters.size && Date.now() - lastSeen > 30 * 60000) { rmSync(STATE, { force: true }); process.exit(0); } }, 60000);
+  const running = () => { const url = `http://127.0.0.1:${server.address().port}/${token}/`; if (!old.port) save("address.json", { port: server.address().port, token }); save("server.json", { url, pid: process.pid }); };
+  let tries = 0;
+  server.on("error", async () => { // our usual port is taken: by another copy of us, by one that is just closing, or by something else
+    const url = `http://127.0.0.1:${old.port}/${token}/`, twin = await fetch(url + "ping").then((r) => r.json()).catch(() => null);
+    if (twin?.version === VERSION) { save("server.json", { url, pid: twin.pid }); process.exit(0); }
+    if (twin?.pid) try { process.kill(twin.pid); } catch {}
+    setTimeout(() => server.listen(++tries < 15 ? old.port : 0, "127.0.0.1"), 100);
+  });
+  server.on("listening", running);
+  server.listen(old.port || 0, "127.0.0.1");
+  setInterval(() => { if (!waiters.size && Date.now() - lastSeen > 30 * 60000) { if (load("server.json", {}).pid === process.pid) rmSync(STATE, { force: true }); process.exit(0); } }, 60000);
 }
 
 // ---- commands
@@ -210,10 +363,12 @@ async function ensureServer() {
     if ((await call("ping")).version === VERSION) return;
     process.kill(load("server.json").pid);
   } catch {}
-  rmSync(STATE, { force: true });
   mkdirSync(HOME, { recursive: true });
-  spawn(process.execPath, [fileURLToPath(import.meta.url), "serve"], { detached: true, stdio: "ignore", env: process.env }).unref();
-  for (let i = 0; i < 50; i++) { await new Promise((r) => setTimeout(r, 100)); try { await call("ping"); return; } catch {} }
+  const lock = join(HOME, "starting"); let mine = false; // two commands at once start one player
+  try { if (Date.now() - statSync(lock).mtimeMs > 8000) rmSync(lock, { force: true }); } catch {}
+  try { writeFileSync(lock, "", { flag: "wx" }); mine = true; rmSync(STATE, { force: true }); } catch {}
+  if (mine) spawn(process.execPath, [fileURLToPath(import.meta.url), "serve"], { detached: true, stdio: "ignore", env: process.env }).unref();
+  try { for (let i = 0; i < 80; i++) { await new Promise((r) => setTimeout(r, 100)); try { await call("ping"); return; } catch {} } } finally { if (mine) rmSync(lock, { force: true }); }
   throw new Error("The player could not start. If this agent runs commands in a sandbox, ask for permission to use a local network port.");
 }
 function showInBrowser(url) {
@@ -230,9 +385,9 @@ function findBrowser() {
   return apps.find((p) => existsSync(p));
 }
 // Draw every board out of sight and save pictures. This page never makes a sound.
-async function look(file) {
+async function look(file, then, on) {
   await ensureServer();
-  const { id } = await call("open", { file }), url = `${load("server.json").url}?lesson=${id}&look=1`, browser = findBrowser();
+  const { id } = on ? await call("preview", { answer: on, fix: file }) : await call("open", { file, looking: true, then }), url = `${load("server.json").url}?lesson=${id}&look=1${on ? `&on=${on}` : ""}`, browser = findBrowser();
   await call(`looked?id=${id}&fresh=1`);
   if (!browser) return { next: "No Chrome, Edge, Brave or Chromium found. Open this page in any browser, then run look again.", url };
   const profile = mkdtempSync(join(tmpdir(), "learnly-look-"));
@@ -244,44 +399,58 @@ async function look(file) {
 }
 function options(args) {
   const o = { _: [] };
-  for (let i = 0; i < args.length; i++) if (args[i].startsWith("--")) o[args[i].slice(2)] = args[++i]; else o._.push(args[i]);
+  const alone = ["--later", "--all", "--wait"];
+  for (let i = 0; i < args.length; i++) if (alone.includes(args[i])) o[args[i].slice(2)] = true; else if (args[i].startsWith("--")) o[args[i].slice(2)] = args[++i]; else o._.push(args[i]);
   return o;
 }
 
-const HELP = `learnly check <lesson.txt>     find problems in a lesson
-learnly look <lesson.txt>      pictures of every board, drawn answer and fix, to check with your own eyes
-learnly open [lesson.txt]      play a lesson, or show every lesson
-learnly wait                   the student's next answer (returns within 45 seconds)
-learnly respond <answer> --verdict right|wrong|unclear --say "One line" [--mistake "In a few words"] [--fix fix.txt]
-learnly due [course]           ideas to review today
+const HELP = `learnly check <lesson.txt> [--then part.txt]     find problems in a lesson, or in a part you are about to add
+learnly look <lesson.txt> [--then part.txt]      pictures of every board, drawn answer and fix, to check with your own eyes
+learnly look <fix.txt> --on <id>                 your reply as it will look on the student's board
+learnly open [lesson.txt]      play it, or show the home page. --later leaves it at the top of the home page instead
+learnly wait [lesson.txt]      what the student does next (returns within 45 seconds)
+learnly respond <id> --say "One line" [--verdict right|partly|wrong|unclear] [--points 3] [--mistake "In a few words"] [--fix fix.txt] [--then part.txt] [--wait]
+                               --say - reads it from standard input, so the shell leaves $8 and $x^2$ alone
+learnly due [course] [--all]   ideas to bring back, the least practised first
 learnly stop                   close the player`;
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2), o = options(rest);
   if (cmd === "serve") return serve();
+  if (cmd === "look" && o._[0] && o.on) return out(await look(resolve(o._[0]), null, o.on));
   if (cmd === "check" || cmd === "look" || (cmd === "open" && o._[0])) {
     if (!o._[0]) fail(`Which lesson? learnly ${cmd} <lesson.txt>`);
-    const l = readLesson(o._[0]);
+    const l = readLesson(o._[0], o.then);
     if (cmd === "check" || l.problems.length) {
-      out({ ok: !l.problems.length, problems: l.problems, warnings: l.warnings, minutesOfTalk: l.lesson.minutes, minutesWithAnswering: Math.round(l.lesson.minutes + 1.5 * l.lesson.steps.filter((s) => s.type === "ask").length), questions: l.lesson.steps.filter((s) => s.type === "ask").length, fixes: l.fixes,
-        voice: `${l.lesson.steps.filter((s) => l.audio[s.n]).length} of ${l.lesson.steps.filter((s) => s.type === "say").length} lines recorded` });
+      out({ ok: !l.problems.length, problems: l.problems, warnings: l.warnings, minutesOfTalk: l.lesson.minutes, minutesWithAnswering: Math.round(l.lesson.minutes + (l.lesson.mode === "review" ? 1 : 1.5) * l.lesson.steps.filter((s) => s.type === "ask").length), questions: l.lesson.steps.filter((s) => s.type === "ask").length, fixes: l.fixes,
+        points: l.lesson.steps.reduce((t, s) => t + (s.points || 0), 0) || undefined,
+        voice: quiet(l) ? "an exam is read, so it needs no voices" : `${l.lesson.steps.filter((s) => l.audio[s.n]).length} of ${l.lesson.steps.filter((s) => s.type === "say").length} lines recorded${l.fixLines ? `, and ${l.fixVoices} of ${l.fixLines} in fixes` : ""}` });
       process.exitCode = l.problems.length ? 1 : 0;
       return;
     }
   }
-  if (cmd === "look") return out(await look(resolve(o._[0])));
+  if (cmd === "look") return out(await look(resolve(o._[0]), o.then && resolve(o.then)));
   if (cmd === "open") {
     await ensureServer();
-    const id = o._[0] && (await call("open", { file: resolve(o._[0]) })).id, url = load("server.json").url + (id ? `?lesson=${id}` : "");
+    const id = o._[0] && (await call("open", { file: resolve(o._[0]), later: o.later })).id;
+    if (o.later) return out({ ready: true, note: "It is at the top of their home page. Nothing else to do." });
+    const url = load("server.json").url + (id ? `?lesson=${id}` : "");
     showInBrowser(url);
-    return out({ url, next: id ? "Run: learnly wait" : undefined });
+    return out({ url, next: id ? `node "${fileURLToPath(import.meta.url)}" wait "${resolve(o._[0])}"` : undefined });
   }
-  if (cmd === "wait") return out(await call(`wait?seconds=${o.seconds || 45}`));
+  const wait = (id) => call(`wait?seconds=${o.seconds || 45}${id ? `&id=${id}` : ""}`);
+  if (cmd === "wait") {
+    const id = o._[0] && existsSync(o._[0]) ? lessonId(o._[0]) : undefined;
+    if (o._[0] && !load("library.json", {})[id]) fail(`That lesson is not open. Run: learnly open ${o._[0]}`);
+    return out(await wait(id));
+  }
   if (cmd === "respond") {
-    if (!o._[0] || !["right", "wrong", "unclear"].includes(o.verdict) || !o.say) fail(HELP);
-    return out(await call("respond", { answer: o._[0], verdict: o.verdict, say: o.say, mistake: o.mistake, fix: o.fix && resolve(o.fix) }));
+    if (o.say === "-") o.say = readFileSync(0, "utf8").trim();
+    if (!o._[0] || !["right", "partly", "wrong", "unclear", undefined].includes(o.verdict) || !o.say) fail(HELP);
+    const sent = await call("respond", { answer: o._[0], verdict: o.verdict, points: o.points === undefined ? undefined : Number(o.points), say: o.say, mistake: o.mistake, fix: o.fix && resolve(o.fix), then: o.then && resolve(o.then) });
+    return out(o.wait ? { ...sent, next: await wait(sent.lesson) } : sent);
   }
-  if (cmd === "due") return out({ due: dueList(o._[0]) });
+  if (cmd === "due") { const due = dueList(o._[0], o.all), more = due.length || o.all ? 0 : dueList(o._[0], true).length; return out({ due, note: more ? `Nothing is due today. ${more} idea${more > 1 ? "s come" : " comes"} back later: add --all to see` : undefined }); }
   if (cmd === "stop") { const s = load("server.json", null); try { await call("ping"); process.kill(s.pid); } catch {} rmSync(STATE, { force: true }); return out({ stopped: true }); }
   console.log(HELP);
 }

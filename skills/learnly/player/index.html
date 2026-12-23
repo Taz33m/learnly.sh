@@ -18,11 +18,11 @@
 <style>
   :root {
     --bg: #f6f3f1; --panel: #ffffff; --ink: #1d1a1f; --muted: #6f6874; --line: #e7e1dd;
-    --lead: #c2255c; --lead-soft: #fbe7ef; --mate: #1971c2; --now: #fff3c4; --good: #2f7d3b;
+    --lead: #c2255c; --lead-soft: #fbe7ef; --mate: #1971c2; --now: #fff3c4; --good: #2f7d3b; --part: #a15c00;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #141216; --panel: #1d1a20; --ink: #f1edf3; --muted: #a39cab; --line: #2d2932;
-      --lead: #ff7aa8; --lead-soft: #3a1f2b; --mate: #74b0f0; --now: #3a3320; --good: #7fd08c; }
+      --lead: #ff7aa8; --lead-soft: #3a1f2b; --mate: #74b0f0; --now: #3a3320; --good: #7fd08c; --part: #f0b45c; }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -41,6 +41,7 @@
   .btn:disabled { opacity: .5; cursor: default; }
   :focus-visible { outline: 3px solid var(--mate); outline-offset: 2px; }
   main { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
+  main.home { grid-template: minmax(0, 1fr) / minmax(0, 1fr); } main.home .side { display: none; }
   .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .board { position: relative; flex: 1; min-height: 0; }
   #board { position: absolute; inset: 0; }
@@ -53,17 +54,29 @@
   .l { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 14px; width: 100%; text-align: left; border: 0; background: none; cursor: pointer; }
   .l:hover { background: var(--bg); } .l.now { background: var(--now); }
   .who { font-weight: 700; font-size: 12px; padding-top: 2px; overflow-wrap: anywhere; } .A .who { color: var(--lead); } .M .who { color: var(--mate); }
-  .l.ask { background: var(--lead-soft); } .l.ask .who { color: var(--lead); }
+  .l.ask { background: var(--lead-soft); } .l.ask .who { color: var(--lead); } .l.you .who { color: #9c36b5; } div.l { cursor: default; }
   .ask-panel { border-bottom: 1px solid var(--line); border-top: 3px solid var(--lead); padding: 14px 16px 16px; display: grid; gap: 12px; flex: 0 1 auto; max-height: 75%; overflow: auto; }
+  .ask-panel:has(+ .lines[hidden]) { max-height: none; }
   .ask-panel h2 { margin: 0; font-size: 17px; } .ask-panel .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .ask-panel textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); }
-  .ask-panel fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 12px; flex-wrap: wrap; } .ask-panel legend { float: left; margin-right: 12px; color: var(--muted); }
+  .ask-panel fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 12px; flex-wrap: wrap; } .ask-panel legend { float: left; width: 100%; color: var(--muted); } .ask-panel fieldset { gap: 4px 16px; }
   .say { font-size: 16px; } .say.right { color: var(--good); font-weight: 600; } .muted { color: var(--muted); }
-  .app > footer input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--lead); }
+  .ask-panel p { margin: 0; } .ask-panel .num { width: 78px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--bg); }
+  .caption { display: flex; align-items: center; justify-content: center; min-height: 76px; padding: 8px 20px; background: var(--panel); border-top: 1px solid var(--line); font-size: 18px; line-height: 1.4; }
+  .caption > div { max-width: 68ch; } .caption b { color: var(--lead); margin-right: 8px; } .caption .M b { color: var(--mate); } .caption.old { color: var(--muted); }
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; } .steps button { min-width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+  .steps .done { background: var(--lead-soft); } .steps [aria-current] { border-color: var(--lead); box-shadow: inset 0 0 0 1px var(--lead); font-weight: 700; }
+  .marks { display: grid; gap: 4px; } .marks button { display: grid; grid-template-columns: minmax(24px, max-content) 1fr; gap: 8px; text-align: left; border: 0; background: none; border-radius: 8px; padding: 7px 8px; cursor: pointer; font-size: 14px; } .marks button:hover { background: var(--bg); }
+  .mark { font-weight: 700; color: var(--muted); } .mark.right { color: var(--good); } .mark.partly { color: var(--part); } .mark.wrong { color: var(--lead); }
+  #count { white-space: nowrap; } .app > footer input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--lead); }
   dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); width: min(520px, 92vw); padding: 20px; } dialog::backdrop { background: #0006; }
   dialog h2 { margin: 0 0 4px; font-size: 18px; } .host { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; margin: 12px 0; }
   .host input, .host select { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; background: var(--bg); }
-  .shelf { display: grid; gap: 8px; width: min(560px, 100%); } .shelf a { display: flex; justify-content: space-between; gap: 12px; text-align: left; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .cover.home { justify-content: flex-start; padding-top: min(9vh, 72px); gap: 36px; background: var(--bg); }
+  .shelf { display: grid; gap: 8px; width: min(620px, 100%); text-align: left; } .shelf h2 { font-size: 17px; } .shelf .next h2 { font-size: 26px; }
+  .shelf a.row, .shelf button.row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; text-align: left; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  .shelf .row:hover { border-color: var(--lead); } .shelf .row .muted { white-space: nowrap; font-size: 14px; }
+  .next { display: grid; gap: 10px; justify-items: start; background: var(--panel); border: 2px solid var(--lead); border-radius: 14px; padding: 20px 22px; margin-bottom: 4px; }
   /* Keep the board clear: the pen works without the style panel */
   .excalidraw .App-menu__left, .excalidraw .default-sidebar-trigger, .excalidraw .HintViewer { display: none !important; }
   @media (max-width: 900px) {
@@ -76,7 +89,12 @@
     .side { border-left: 0; border-top: 1px solid var(--line); }
     .ask-panel { max-height: none; flex: 1; align-content: start; } .ask-panel:not([hidden]) + .lines { display: none; }
     .ask-panel textarea { min-height: 60px; }
+    .caption { font-size: 15px; min-height: 58px; padding: 6px 14px; }
   }
+  /* A small window: the board gets the room, and the pens appear when it is time to draw */
+  @media (max-width: 900px), (max-height: 620px) { .board:not(.drawing) .App-toolbar-container, .board:not(.drawing) .App-toolbar, .board:not(.drawing) .App-bottom-bar { display: none !important; } .excalidraw .layer-ui__wrapper__footer { display: none !important; } }
+  @media (max-width: 900px) and (max-height: 620px) and (orientation: landscape) { main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) min(300px, 42vw); } .side { border-top: 0; border-left: 1px solid var(--line); } .caption { min-height: 0; } }
+  @media (max-width: 480px) { #pos { display: none; } #count { flex: 1; text-align: right; } }
   @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -88,12 +106,13 @@
     <button class="btn" id="voices">Voices</button>
     <button class="btn on" id="follow" aria-pressed="true">Auto camera</button>
     <button class="btn" id="clear">Clear my drawing</button>
-    <a class="btn" href="./" id="home">All lessons</a>
+    <a class="btn" href="./" id="home">Home</a>
     </span>
   </header>
   <main>
     <section class="stage">
       <div class="board"><div id="board"></div><div class="cover" id="cover"><p>Loading the whiteboard…</p></div></div>
+      <div class="caption" id="caption" hidden></div>
     </section>
     <aside class="side">
       <section class="ask-panel" id="ask" aria-live="polite" hidden></section>
@@ -102,6 +121,7 @@
   </main>
   <footer id="controls" hidden>
     <button class="btn main" id="play" disabled>Play</button>
+    <button class="btn" id="raise">Ask</button>
     <input type="range" id="pos" min="0" value="0" aria-label="Position in the lesson">
     <span class="muted" id="count"></span>
     <select class="btn" id="rate" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
@@ -120,7 +140,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import * as ExcalidrawLib from "https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/index.js?external=react,react-dom";
 import { layout, textW, textH, wrap } from "./format.mjs";
-const { Excalidraw, convertToExcalidrawElements, exportToBlob, exportToCanvas, CaptureUpdateAction } = ExcalidrawLib;
+const { Excalidraw, convertToExcalidrawElements, exportToCanvas, CaptureUpdateAction } = ExcalidrawLib;
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k != null)); return e; };
@@ -214,7 +234,7 @@ function relGeom(A, B) {
 
 function compile(op) {
   const color = C[op.color] || null;
-  const b = op.target ? reg[op.target]?.bbox : null;
+  const b = op.target ? reg[op.target]?.bbox : op.spot ? { x: op.x, y: op.y, w: op.w, h: op.h } : null; // a mark goes on a thing, or on a place
   switch (op.op) {
     case "page": {
       const frame = { type: "rectangle", id: nid("frame"), x: MIN_VIEW.x, y: MIN_VIEW.y, width: MIN_VIEW.w, height: MIN_VIEW.h,
@@ -324,7 +344,7 @@ function compile(op) {
       return { sk, bbox: { x: g.p.x - 40, y: g.p.y - 40, w: 80, h: 80 } };
     }
     case "circle": {
-      const padX = 22 + b.w * 0.06, padY = 18 + b.h * 0.08;
+      const padX = op.spot ? 0 : 22 + b.w * 0.06, padY = op.spot ? 0 : 18 + b.h * 0.08; // a place is circled exactly
       return { sk: [{ type: "ellipse", x: b.x - padX, y: b.y - padY, width: b.w + padX * 2, height: b.h + padY * 2,
         strokeColor: color || C.red, backgroundColor: "transparent", strokeWidth: 3, roughness: 2 }] };
     }
@@ -365,7 +385,7 @@ function applyOp(op, animate) {
   const out = compile(op);
   if (!out.sk.length) return null;
   const els = convertToExcalidrawElements(out.sk.map((s) => ({ ...s, id: s.id || nid(op.op) })), { regenerateIds: false });
-  if (out.under && reg[out.under]) {
+  if (out.under && reg[out.under]?.ids.length) {
     const firstIdx = host.findIndex((e) => reg[out.under].ids.includes(e.id));
     host.splice(Math.max(0, firstIdx), 0, ...els);
   } else host.push(...els);
@@ -374,7 +394,7 @@ function applyOp(op, animate) {
   const bbox = out.bbox || { x: Math.min(...els.map((e) => e.x)), y: Math.min(...els.map((e) => e.y)),
     w: Math.max(...els.map((e) => e.x + e.width)) - Math.min(...els.map((e) => e.x)),
     h: Math.max(...els.map((e) => e.y + e.height)) - Math.min(...els.map((e) => e.y)) };
-  if (op.id) reg[op.id] = { bbox, ids: els.map((e) => e.id) };
+  if (op.id) reg[op.id] = { bbox, ids: els.map((e) => e.id), axes: op.op === "axes" ? { x: op.x, y: op.y, w: op.w, h: op.h, xrange: op.xrange, yrange: op.yrange } : undefined };
   if (animate) {
     const now = performance.now();
     els.forEach((e) => { anims.set(e.id, { start: now, target: e.opacity ?? 100 }); });
@@ -459,16 +479,19 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function draw(cue, who, animate = true) {
-  const box = applyOp({ ...cue, by: cue.by || who }, animate);
+  let box;
+  try { box = applyOp({ ...cue, by: cue.by || who }, animate); } catch (e) { return console.warn("Not drawn:", cue, e); } // one bad drawing never stops a session
   if (cue.op === "page") { cursors.A = cursors.M = null; pendingCam = true; } else if (animate) moveCursor(who, box || reg[cue.target]?.bbox);
   if (fitFrame()) pendingCam = true;
   render();
 }
 // The board as it stands just before step n. Drawing is replayed, so seeking always lands on the right picture.
-function rebuild(n) {
+function rebuild(n, key) {
   host = []; reg = {}; anims.clear(); camTarget = null; cursors.A = cursors.M = null;
   applyOp({ op: "page", title: lesson.title, by: "A" }, false);
   for (let k = 0; k < n; k++) for (const cue of steps[k].board || []) applyOp({ ...cue, by: steps[k].who }, false);
+  if (key) pageKey = key; // in an exam every question keeps its own drawing
+  for (const x of work.asked || []) if (x.page === pageKey && x.at <= n) for (const c of x.board) draw(c, c.by, false); // what was drawn to answer their questions
   fitFrame(); render(); moveCamera(false);
 }
 
@@ -495,22 +518,56 @@ async function prepare(cues) {
     IMAGES[mathKey(op)] = { url: "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(m.code()))), w: m.w, h: m.h, type: "image/svg+xml" };
   }
 }
-/** Text for the page, with $LaTeX$ shown as math. */
+/** Text for the page, with $LaTeX$ shown as math. "From $8 to $10" is money. */
 function rich(tag, className, text) {
-  const parts = String(text).split(/\$([^$]+)\$/), box = el(tag, { className });
-  parts.forEach((p, k) => { if (k % 2 === 0) return box.append(p); const s = el("span", { textContent: p }); box.append(s);
+  const parts = String(text).split(/(?<!\\)\$(?=\S)((?:[^$\\]|\\[^$])*?[^\s$\\]|[^\s$\\])\$(?!\d)/), box = el(tag, { className });
+  parts.forEach((p, k) => { if (k % 2 === 0) return box.append(p.replaceAll("\\$", "$")); const s = el("span", { textContent: p }); box.append(s);
     texToSvg(p, "currentColor", false).then((m) => { m.svg.style.color = "inherit"; s.replaceChildren(m.svg); }).catch(() => {}); });
   return box;
 }
 
 // ---------------------------------------------------------------- pictures of every board, for the agent
-async function lookAll() {
+/** Labels that are hard to read: on top of each other, or with a line running through them. */
+function clashes(added, all) {
+  const out = new Set(), words = (els) => els.filter((e) => e.type === "text"), says = (e) => `"${e.text.replace(/\s+/g, " ").slice(0, 40)}"`;
+  for (const a of words(added)) for (const b of words(all)) {
+    if (a === b || (added.includes(b) && added.indexOf(b) < added.indexOf(a))) continue;
+    const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+    if (w > 4 && h > 4 && w * h > 0.2 * Math.min(a.width * a.height, b.width * b.height)) out.add(`${says(a)} and ${says(b)} are on top of each other`);
+  }
+  // Curves, lines, axes and arrows. A cross, a tick or a grid is meant to go over things
+  const lines = all.filter((e) => e.points && e.strokeColor !== "transparent" && e.strokeColor !== "#dee2e6" && !/^(cross|check|underline)-/.test(e.id));
+  for (const a of words(all)) {
+    if (a.containerId) continue;
+    const x0 = a.x + 3, x1 = a.x + a.width - 3, y0 = a.y + a.height * 0.2, y1 = a.y + a.height * 0.8; let run = 0;
+    for (const e of lines) if (added.includes(a) || added.includes(e)) e.points.slice(1).forEach(([px, py], i) => {
+      const [qx, qy] = e.points[i], d = Math.hypot(px - qx, py - qy), n = Math.max(1, Math.ceil(d / 4));
+      for (let k = 0; k < n; k++) { const x = e.x + qx + ((px - qx) * k) / n, y = e.y + qy + ((py - qy) * k) / n; if (x > x0 && x < x1 && y > y0 && y < y1) run += d / n; }
+    });
+    if (run > 12) out.add(`a line runs through ${says(a)}`);
+  }
+  return [...out];
+}
+async function lookAll(on) {
+  if (on) { // a reply, drawn on the picture of the student's board
+    const { steps: said, answer, before, boxes, picture: png } = await api("preview?answer=" + on), cues = [...answer.map((c) => ({ color: "green", ...c, by: "A" })), ...said.flatMap((s) => (s.board || []).map((c) => ({ ...c, by: s.who })))];
+    await prepare(cues); rebuild(Math.min(before, steps.length)); const under = png ? [...host] : []; // what is drawn there, to see what the reply runs into
+    if (png) { host = []; reg = {}; }
+    if (png) { const img = new Image(); img.src = png; await img.decode(); IMAGES.theirs = { url: png, w: img.naturalWidth, h: img.naturalHeight, type: "image/png" }; applyOp({ op: "image", name: "theirs", x: boxes.at[0], y: boxes.at[1], w: img.naturalWidth }, false); }
+    for (const [id, b] of Object.entries(boxes.things || {})) reg[id] = { bbox: b.bbox, axes: b.axes, ids: [] };
+    const count = host.length; for (const c of cues) applyOp(c, false);
+    const found = clashes(host.slice(count), [...under, ...host]); if (!png) host = host.filter((e) => e.id !== frameId);
+    const files = Object.fromEntries(host.filter((e) => e.type === "image").map((e) => [e.fileId, { id: e.fileId, dataURL: IMAGES[e.fileId].url, mimeType: IMAGES[e.fileId].type, created: 1 }]));
+    const sheet = await exportToCanvas({ elements: host, files, exportPadding: 0, appState: { exportBackground: true, viewBackgroundColor: "#fffdf8" }, getDimensions: (width, height) => ({ width, height, scale: 1 }) });
+    return api("looked", { id: lesson.id, on, sheets: [sheet.toDataURL("image/png")], problems: mathProblems, warnings: found });
+  }
+  const warnings = new Set();
   const drafts = await api("drafts?id=" + lesson.id), shots = [];
   await prepare(Object.values(drafts).flatMap((d) => [...d.answer, ...d.fixes.flatMap((f) => f.steps.flatMap((s) => s.board))]));
-  const shoot = async (name) => {
+  const shoot = async (name) => { // with the camera frame, so a small drawing looks as small as it is
     const files = Object.fromEntries(host.filter((e) => e.type === "image").map((e) => [e.fileId, { id: e.fileId, dataURL: IMAGES[e.fileId].url, mimeType: IMAGES[e.fileId].type, created: 1 }]));
-    const elements = host.filter((e) => e.id !== frameId);
-    if (elements.length) shots.push({ name, canvas: await exportToCanvas({ elements, files, exportPadding: 16, maxWidthOrHeight: 1000, appState: { exportBackground: true, viewBackgroundColor: "#fffdf8" } }) });
+    for (const w of clashes(host, host)) if (![...warnings].some((x) => x.endsWith(": " + w))) warnings.add(`${name}: ${w}`);
+    if (host.length > 1) shots.push({ name, canvas: await exportToCanvas({ elements: host, files, exportPadding: 16, maxWidthOrHeight: 1000, appState: { exportBackground: true, viewBackgroundColor: "#fffdf8" } }) });
   };
   const put = (cues, who) => { for (const c of cues) applyOp({ ...c, by: who }, false); };
   let page = 0, blank = true;
@@ -536,7 +593,7 @@ async function lookAll() {
       g.drawImage(canvas, x + 8, y + 32, canvas.width * r, canvas.height * r); g.fillStyle = "#1d1a1f"; g.font = "bold 18px sans-serif"; g.fillText(name, x + 8, y + 22); g.strokeStyle = "#ccc"; g.strokeRect(x, y, W, H); });
     sheets.push(sheet.toDataURL("image/png"));
   }
-  await api("looked", { id: lesson.id, sheets, problems: mathProblems });
+  await api("looked", { id: lesson.id, sheets, problems: mathProblems, warnings: [...warnings] });
 }
 
 // ---------------------------------------------------------------- voices
@@ -573,10 +630,10 @@ function speak(step, onWord, onLength) {
     let timer, over = false;
     const end = () => { if (over) return; over = true; clearTimeout(timer); done(); };
     const silent = () => { onLength(guess); timer = setTimeout(end, guess * 1000); };
-    if (step.audio) {
+    if (step.audio && !quiet()) {
       const a = new Audio(step.audio);
       a.playbackRate = rate;
-      a.onloadedmetadata = () => onLength(a.duration / rate);
+      a.onloadedmetadata = () => onLength(Number.isFinite(a.duration) ? a.duration / rate : guess);
       a.onended = end;
       a.onerror = () => { if (!over) silent(); };
       a.play().catch(() => { if (!over) silent(); });
@@ -584,7 +641,7 @@ function speak(step, onWord, onLength) {
       return;
     }
     stopSound = end;
-    const v = robot && voiceList.length && voiceFor(step.who);
+    const v = robot && !quiet() && voiceList.length && voiceFor(step.who);
     if (!v) return silent();
     const u = new SpeechSynthesisUtterance(step.text);
     u.voice = v; u.lang = v.lang; u.rate = rate;
@@ -599,10 +656,37 @@ function speak(step, onWord, onLength) {
 }
 
 // ---------------------------------------------------------------- playing
-let lesson = null, steps = [], at = 0, run = 0, playing = false;
+let lesson = null, steps = [], at = 0, run = 0, playing = false, ended = false, resume = null; // resume: what Ask interrupted
+// Everything the student has done here. It is kept on disk, so a pause, a reload or a restart loses nothing.
+let work = { at: 0, ink: {}, drafts: {} }, saving = null, moved = false; const tab = Date.now(); // the newest tab owns the work
 const alive = (id) => id === run;
+const quiet = () => lesson.mode === "exam"; // read, not heard
+const packed = () => ({ id: lesson.id, tab, work: { ...work, at, again: steps.filter((s) => s.again).map((s) => s.id), ink: Object.fromEntries([...userInk].filter(([, els]) => els.length)) } });
+const save = () => { clearTimeout(saving); saving = null; return moved ? null : api("work", packed()).then((r) => { if (r?.moved) elsewhere(); }, () => { saving ||= setTimeout(save, 3000); }); }; // the player may be restarting, so try again
+function keep() { if (lesson && !moved) saving ||= setTimeout(save, 300); }
+function elsewhere() {
+  moved = true; watching++; pause(); clearTimeout(saving); saving = null; $("controls").hidden = $("lines").hidden = true;
+  fill($("cover"), el("h2", { textContent: "This is open in another tab" }), el("p", { textContent: "Carry on there. Your work is saved." }), button("Use this tab instead", () => location.reload(), true)); $("cover").hidden = false;
+}
 
+function caption(step, clear) {
+  const box = $("caption"), stay = !step && !clear && (quiet() || !$("ask").hidden) && box.firstChild; // the last line stays while they work, so the board keeps its size
+  box.hidden = !step && !stay; box.classList.toggle("old", !!stay); if (stay) return;
+  fill(box, step && rich("div", step.who, step.text)); if (step) box.firstChild.prepend(el("b", { textContent: names[step.who] }));
+}
+/** A line that is still being recorded is worth a short wait. */
+async function recorded(step, id) {
+  if (step.audio || quiet() || !lesson.voice || !steps.includes(step)) return;
+  for (let t = 0; alive(id) && t < 90; t++) {
+    const v = lesson.voice = await api(`voice?id=${lesson.id}&n=${step.n}`).catch(() => ({}));
+    if (v.audio) { step.audio = v.audio; break; }
+    if (!v.recording) break;
+    $("count").textContent = "Recording the next line…"; await sleep(1000);
+  }
+  if (alive(id)) showPlace();
+}
 async function say(step, id) {
+  await recorded(step, id); if (!alive(id)) return;
   const cues = step.board || [];
   let next = 0, timers = [], heard = false;
   const stopTimers = () => { timers.forEach(clearTimeout); timers = []; };
@@ -610,6 +694,7 @@ async function say(step, id) {
   // Cues always fire in order. One without a word follows the one before it.
   const fire = (k) => { while (next <= k) draw(cues[next++], step.who); if (cues[next] && cues[next].when === undefined) { const n = next; later(450, () => fire(n)); } };
   if (cues[0] && cues[0].when === undefined) later(120, () => fire(0));
+  if (step.audio && !quiet()) caption(null, true); else caption(step);
   await speak(step, (char) => {
     if (!alive(id)) return;
     heard = true;
@@ -620,151 +705,395 @@ async function say(step, id) {
   while (next < cues.length) draw(cues[next++], step.who);
   await sleep(180 + step.pause * 1000);
 }
+/** Go through it again from here, questions included. */
+function fresh(from) {
+  at = from; work.drafts = {}; work.reached = from; delete work.end;
+  work.said = (work.said || []).filter((x) => x.at < from); for (const r of [...$("lines").children]) if (!r.step && r.at >= from) r.remove();
+  steps.forEach((s, k) => { if (s.type === "ask" && k >= from) s.again = true; });
+  work.asked = (work.asked || []).filter((x) => x.at < from); for (const k of [...userInk.keys()]) if ((parseInt(k) || 0) >= from) userInk.delete(k); // pages are named after the step that starts them
+}
 async function play() {
-  const id = ++run;
-  if (at >= steps.length) at = 0;
-  playing = true; $("play").textContent = "Pause"; $("cover").hidden = true;
+  if (lesson.mode === "exam" && at < (work.paper?.size ?? Infinity)) return paper();
+  const id = ++run; stopSound(); watching++; resume = null; ended = false; work.began ||= Date.now();
+  playing = true; $("play").textContent = "Pause"; $("cover").hidden = $("ask").hidden = true;
+  if (at >= steps.length && !(await grow().catch(() => 0))) fresh(work.paper?.size || 0);
+  if (!alive(id)) return;
   rebuild(at);
-  while (at < steps.length) {
+  while (at < steps.length || (await grow().catch(() => 0))) {
+    if (!alive(id)) return;
     showPlace();
     const s = steps[at];
     if (s.type === "ask") { if (!s.done || s.done === "skipped" || s.again) await askStudent(s, id); } else await say(s, id);
     if (!alive(id)) return;
-    at++;
-    store("at:" + lesson.id, at);
+    at++; keep();
   }
-  finish();
+  showPlace(); finish(id);
 }
-function pause() { run++; roomy = false; playing = false; stopSound(); $("ask").hidden = true; $("play").textContent = "Play"; }
-function seek(n, go = playing) { pause(); $("cover").hidden = true; at = Math.max(0, Math.min(steps.length - 1, n)); if (steps[at].type === "ask") steps[at].again = true; rebuild(at); showPlace(); if (go) play(); }
+function pause() { run++; roomy = false; playing = ended = false; resume = null; drawing(false); stopSound(); $("ask").hidden = true; caption(null); $("play").textContent = "Play"; }
+function seek(n, go = playing) { pause(); $("cover").hidden = true; at = Math.max(0, Math.min(steps.length - 1, n)); if (steps[at].type === "ask") { steps[at].again = true; if (work.drafts[steps[at].id]?.over) delete work.drafts[steps[at].id]; } keep(); rebuild(at); showPlace(); if (go) play(); }
+const drawing = (on) => document.querySelector(".board").classList.toggle("drawing", on);
+/** The transcript shows what has been said so far. What comes after an open question can give it away. */
 function showPlace() {
-  $("pos").value = at; $("count").textContent = `${Math.min(at + 1, steps.length)} of ${steps.length}`;
-  [...$("lines").children].forEach((r, k) => { r.classList.toggle("now", k === at); if (k === at) r.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+  const asks = steps.map((s, k) => k).filter((k) => steps[k].type === "ask"), started = $("cover").hidden; work.reached = Math.max(work.reached || 0, at);
+  $("pos").value = at; $("count").textContent = asks.length ? `${asks.filter((k) => k < at).length} of ${asks.length} question${asks.length > 1 ? "s" : ""}` : "";
+  const open = steps.findIndex((s, k) => s.type === "ask" && (!s.done || s.done === "skipped" || (s.again && k >= at))), last = !started ? -1 : Math.min(work.reached, open >= 0 ? Math.max(open, at) : Infinity);
+  for (const r of $("lines").children) { r.hidden = r.at > last; r.classList.toggle("now", !!r.step && r.at === at); }
+  current();
 }
+const current = () => $("lines").querySelector(".now")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+/** Put what was said between the lines into the transcript, so it can be read again. */
+function tell(who, text, where = at) { if (!text) return; const x = { at: where, who, text }; (work.said ||= []).push(x); putSaid(x).scrollIntoView({ block: "nearest" }); keep(); }
+function putSaid({ at: k, who, text }) {
+  const r = el("div", { className: "l " + who }, el("span", { className: "who", textContent: who === "you" ? "You" : names[who] }), rich("span", "", text)); r.at = k;
+  const before = [...$("lines").children].filter((x) => x.at <= k).at(-1); before ? before.after(r) : $("lines").prepend(r); return r;
+}
+const tellSteps = (said = [], where = at) => said.forEach((s) => tell(s.who, s.text, where));
+/** Take in steps, from the start or added to a lesson that is already open. */
+async function addSteps(more) {
+  await prepare(more.flatMap((s) => s.board || []));
+  const from = steps.length;
+  more.forEach((s, i) => { (s.board || []).forEach((c, j) => { if (c.op === "page") c.key = `${from + i}:${j}`; }); });
+  steps.push(...more);
+  $("lines").append(...more.map((s, i) => { const r = el("button", { className: "l " + (s.type === "ask" ? "ask" : s.who), hidden: true, onclick: () => seek(from + i) },
+    el("span", { className: "who", textContent: s.type === "ask" ? "Your turn" : names[s.who] }), rich("span", "", s.type === "ask" ? s.prompt : s.text)); r.at = from + i; r.step = true; return r; }));
+  $("pos").max = steps.length - 1;
+}
+async function grow() { const { steps: more = [], images = {} } = await api(`more?id=${lesson.id}&from=${steps.length}&last=${encodeURIComponent(steps.at(-1)?.id || steps.at(-1)?.text || "")}`); await loadImages(images); if (more.length) await addSteps(more); return more.length; }
+/** Get a reply ready to draw: new steps, new pictures, equations. */
+const ready = async (cues) => { await grow().catch(() => {}); await prepare(cues.filter(Boolean)); };
 
 // ---------------------------------------------------------------- your turn
-const inkHere = () => (userInk.get(pageKey) || []).filter((e) => !e.isDeleted);
-async function picture() {
+const inkHere = () => (userInk.get(pageKey) || []).filter((e) => !e.isDeleted), inkMark = () => inkHere().map((e) => `${e.id}:${e.version}`).join();
+const button = (textContent, onclick, main) => el("button", { className: main ? "btn main" : "btn", textContent, onclick });
+const row = (...kids) => el("div", { className: "row" }, ...kids);
+/** The lines just before a question, to read again above it. */
+const given = (k) => { const out = []; for (let i = k - 1; i >= 0 && steps[i].type === "say"; i--) out.unshift(rich("p", "", steps[i].text)); return out; };
+/** The board as the agent will see it: one pixel per unit, with a ruler, so a reply can point at exactly the right place. */
+async function scene() {
   const elements = [...host.filter((e) => e.id !== frameId), ...inkHere()];
-  if (!elements.length) return;
-  const blob = await exportToBlob({ elements, files: board.getFiles(), mimeType: "image/png", maxWidthOrHeight: 1400, exportPadding: 20, appState: { exportBackground: true, viewBackgroundColor: "#fffdf8" } });
-  return new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+  const there = Object.entries(reg), about = { drew: strokes(), ids: there.map(([k]) => k), graphs: Object.fromEntries(there.filter(([, g]) => g.axes).map(([k, g]) => [k, g.axes])), boxes: { at: [0, 0], things: Object.fromEntries(there.map(([k, g]) => [k, { bbox: g.bbox, axes: g.axes }])) } };
+  if (!elements.length) return about;
+  const [a, b, c, d] = ExcalidrawLib.getCommonBounds(elements), x0 = Math.min(0, Math.floor(a / 100) * 100), y0 = Math.min(0, Math.floor(b / 100) * 100), w = Math.min(4000, Math.max(1600, Math.ceil(c)) - x0), h = Math.min(4000, Math.max(900, Math.ceil(d)) - y0);
+  const part = await exportToCanvas({ elements, files: board.getFiles(), exportPadding: 0, appState: { exportBackground: false }, getDimensions: (width, height) => ({ width, height, scale: 1 }) });
+  const sheet = el("canvas", { width: w, height: h }), g = sheet.getContext("2d");
+  g.fillStyle = "#fffdf8"; g.fillRect(0, 0, w, h); g.drawImage(part, a - x0, b - y0);
+  g.fillStyle = "#868e96"; g.font = "15px sans-serif";
+  for (let x = x0 + 100; x < x0 + w; x += 100) { g.fillRect(x - x0, 0, 1, 8); g.fillText(x, x - x0 - 12, 22); }
+  for (let y = y0 + 100; y < y0 + h; y += 100) { g.fillRect(0, y - y0, 8, 1); g.fillText(y, 10, y - y0 + 5); }
+  about.boxes.at = [x0, y0]; return { ...about, png: sheet.toDataURL("image/png") };
 }
+/** What the student drew, in numbers: board units, and graph units when it is on a graph. */
+function strokes() {
+  const n = (v) => Number(v.toFixed(2)), graphs = Object.entries(reg).filter(([, r]) => r.axes);
+  return inkHere().slice(0, 40).map((e) => {
+    const p = e.points || [[0, 0], [e.width, e.height]], xs = p.map((q) => e.x + q[0]), ys = p.map((q) => e.y + q[1]), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].map(Math.round);
+    const on = graphs.find(([, { axes: g }]) => box[0] + box[2] / 2 >= g.x - 20 && box[0] + box[2] / 2 <= g.x + g.w + 20 && box[1] + box[3] / 2 >= g.y - 20 && box[1] + box[3] / 2 <= g.y + g.h + 20);
+    const unit = (x, y) => { const g = on[1].axes; return [n(g.xrange[0] + ((x - g.x) / g.w) * (g.xrange[1] - g.xrange[0])), n(g.yrange[0] + ((g.y + g.h - y) / g.h) * (g.yrange[1] - g.yrange[0]))]; };
+    return { shape: e.type, text: e.text, box, from: e.points && [Math.round(xs[0]), Math.round(ys[0])], to: e.points && [Math.round(xs.at(-1)), Math.round(ys.at(-1))], ...(on && { on: on[0], graphFrom: unit(xs[0], ys[0]), graphTo: unit(xs.at(-1), ys.at(-1)) }) };
+  });
+}
+/** Wait for the agent's reply. each(t, r) can stop the wait by returning true. Undefined: the player itself has stopped. */
+async function hear(answer, id, each = () => false) {
+  for (let t = 0, lost = 0; alive(id) && t < 400; t++) {
+    const r = await api("reply?answer=" + answer).catch(() => ({ lost: ++lost }));
+    if (r.reply) { await ready([...r.reply.board, ...r.reply.steps.flatMap((s) => s.board || [])]); return r.reply; }
+    if (r.gone || (r.taken === false && t > 18) || each(t, r)) return null;
+    if (lost > 5) return undefined;
+    await sleep(900);
+  }
+  return null;
+}
+async function perform(r, id) { for (const c of r.board || []) draw({ color: "green", ...c }, "A"); for (const s of r.steps || []) { await say(s, id); if (!alive(id)) return false; } caption(null); cursors.A = cursors.M = null; render(); return true; } // then step back, so nothing covers the board
+
 function askStudent(step, id) {
-  const panel = $("ask");
-  let attempt = 1;
+  const panel = $("ask"), had = step.done && step.done !== "skipped", here = steps.indexOf(step);
+  if (step.again && had && !work.drafts[step.id]?.open) { // asked again: last time's answers would give it away
+    delete work.drafts[step.id]; work.said = (work.said || []).filter((x) => x.at !== here); for (const r of [...$("lines").children]) if (!r.step && r.at === here) r.remove();
+    if (step.kind === "draw") { userInk.delete(pageKey); render(); }
+  }
+  const d = work.drafts[step.id] = { attempt: 1, hints: 0, drawn: [], ...work.drafts[step.id], open: true };
   return new Promise((done) => {
-    const close = () => { panel.hidden = true; roomy = false; board.setActiveTool({ type: "selection" }); moveCamera(true); done(); };
-    const cont = (label = "Continue") => el("button", { className: "btn main", textContent: label, onclick: close });
-    const show = (...kids) => { if (!alive(id)) return; fill(panel, ...kids); panel.hidden = false; };
-    const form = (message) => {
+    let left = false;
+    const leave = () => { if (left || !alive(id)) return; left = true; step.again = false; delete work.end; keep(); panel.hidden = true; roomy = false; drawing(false); caption(null); board.setActiveTool({ type: "selection" }); moveCamera(true); done(); };
+    const close = () => { if (left || !alive(id)) return; delete work.drafts[step.id]; leave(); };
+    const show = (...kids) => { if (left || !alive(id)) return; fill(panel, ...kids); panel.hidden = false; panel.scrollTop = 0; };
+    const settle = (outcome, ...kids) => { if (!alive(id)) return; step.done = outcome; d.over = { outcome }; keep(); show(...kids, row(button("Continue", close, true))); panel.querySelector(".btn.main").focus({ preventScroll: true }); };
+    const title = () => [...(quiet() ? given(here) : []), rich("h2", "", "Your turn: " + step.prompt)], wrote = () => (d.text || "").trim();
+    const form = (message = d.said) => {
       if (!alive(id)) return done();
-      const text = el("textarea", { placeholder: step.kind === "draw" ? "Draw on the board. Add words here if you want." : "Type your answer", ariaLabel: "Your answer" });
+      d.said = message; keep(); caption(null);
+      const text = el("textarea", { value: d.text || "", placeholder: step.kind === "draw" ? "Draw on the board. Add words here if you want." : "Type your answer", ariaLabel: "Your answer", oninput: () => { d.text = text.value; keep(); } });
       const sure = el("fieldset", {}, el("legend", { textContent: "How sure are you?" }), ...[["guess", "Guessing"], ["fairly", "Fairly sure"], ["certain", "Certain"]].map(([v, t]) =>
-        el("label", {}, el("input", { type: "radio", name: "sure", value: v, checked: v === "fairly" }), " " + t)));
-      const note = el("span", { className: "muted" });
-      const send = el("button", { className: "btn main", textContent: "Check my answer", onclick: async () => {
-        if (!text.value.trim() && (step.kind === "type" || !inkHere().length)) { note.textContent = step.kind === "draw" ? "Draw something first, even a rough try." : "Write something first, even a guess."; return; }
-        send.disabled = true;
-        try { await submit(text.value.trim(), sure.querySelector(":checked").value); } catch (e) { send.disabled = false; note.textContent = e.message; }
-      } });
-      show(rich("h2", "", "Your turn: " + step.prompt), message && rich("div", "say", message), text, sure,
-        el("div", { className: "row" }, send, el("button", { className: "btn", textContent: "Skip for now", onclick: async () => { step.done = "skipped"; close(); try { await api("skip", { id: lesson.id, q: step.id }); } catch {} } }),
-        step.kind === "draw" && attempt > 1 ? el("button", { className: "btn", textContent: "Clear my drawing", onclick: () => $("clear").click() }) : "", note));
-      if (step.kind === "draw") { roomy = true; camTarget = null; fitFrame(); render(); pendingCam = true; board.setActiveTool({ type: "freedraw" }); } else text.focus();
+        el("label", {}, el("input", { type: "radio", name: "sure", value: v, checked: v === d.sure, onchange: () => { d.sure = v; keep(); } }), " " + t)));
+      const note = el("span", { className: "muted" }), all = [];
+      const act = (label, f, main) => { const b = button(label, async () => { all.forEach((x) => { x.disabled = true; });
+        try { await f(); } catch (e) { const said = d.said; delete d.pending; form(/fetch|load failed/i.test(e.message) ? "The player has stopped. Your answer is saved. Ask your agent to open it again." : e.message); d.said = said; }
+        all.forEach((x) => { x.disabled = false; }); }, main); all.push(b); return b; };
+      show(...title(), message && rich("div", "say", message), text, sure,
+        row(act("Check my answer", () => {
+          if (!text.value.trim() && (step.kind === "type" || !inkHere().length)) { note.textContent = step.kind === "draw" ? "Draw something first, even a rough try. Or ask for a hint." : "Write something first, even a guess. Or ask for a hint."; return; }
+          return submit(false);
+        }, true), d.hints || d.noHint ? act("Show me", showMe) : act("Give me a hint", () => submit(true)),
+        had ? button("Move on", close) : act("Skip for now", async () => { step.done = "skipped"; d.open = false; leave(); await api("skip", { id: lesson.id, q: step.id }).catch(() => {}); }),
+        step.kind === "draw" && inkHere().length ? button("Clear my drawing", () => $("clear").click()) : null), note);
+      cursors.A = cursors.M = null; // the hosts step back so nothing covers the board
+      if (step.kind === "draw") { roomy = true; drawing(true); camTarget = null; fitFrame(); render(); pendingCam = true; board.setActiveTool({ type: "freedraw" }); } else { render(); text.focus({ preventScroll: true }); }
     };
-    const submit = async (text, sure) => {
-      const { answer, agent } = await api("answer", { id: lesson.id, q: step.id, text, sure, attempt, png: await picture(), ink: inkHere().map((e) => `${e.id}:${e.version}`).join() });
-      if (!agent) return selfCheck(answer);
-      const enough = el("button", { className: "btn", textContent: "Show me the answer instead", hidden: true, onclick: () => { gaveUp = true; } });
+    const submit = async (hint) => {
+      const { answer, agent, prepared } = await api("answer", { id: lesson.id, q: step.id, text: wrote(), sure: d.sure, attempt: d.attempt, hints: d.hints, hint, ...(await scene()), ink: inkMark() });
+      d.hint = hint; if (wrote() || !hint) tell("you", wrote() || "(drawn on the board)", here);
+      if (agent) { d.pending = answer; keep(); return waitFor(answer); }
+      return hint ? hintFrom(prepared, "Your agent is not listening right now. Have a rough try, or press Show me.") : selfCheck(answer);
+    };
+    /** The prepared hint. If there is none, nothing helped them, so nothing is counted. */
+    const hintFrom = async (cues, none) => {
+      if (!cues?.length) { d.hint = false; d.noHint = true; return form(none); }
+      await ready(cues.flatMap((s) => s.board || [])); return respond({ verdict: "unclear", say: "Here is a hint.", steps: cues, board: [] });
+    };
+    const waitFor = async (answer) => {
       let gaveUp = false;
-      show(el("div", { className: "say", textContent: `${names.A} is looking at your answer…` }), el("div", { className: "row" }, enough));
-      for (let t = 0; alive(id) && !gaveUp && t < 150; t++) {
-        await sleep(1000);
-        const { reply, taken, gone } = await api("reply?answer=" + answer);
-        if (reply) return respond(reply);
-        if (gone || (!taken && t > 15)) break;
-        if (t > 12) enough.hidden = false;
-      }
-      if (alive(id)) return selfCheck(answer);
+      const enough = button(d.hint ? "Go back" : "Show me the answer instead", () => { gaveUp = true; }); enough.hidden = true;
+      const looking = d.hint ? `${names.A} is looking at where you are…` : `${names.A} is looking at your answer…`, line = el("div", { className: "say", textContent: looking });
+      show(...title(), wrote() ? rich("p", "muted", "You wrote: " + wrote()) : null, line, row(enough));
+      let r; do r = await hear(answer, id, (t, x) => { line.textContent = x.lost ? "The player has stopped. Your answer is saved, and this carries on when your agent opens it again." : looking; if (t > 12) enough.hidden = false; return gaveUp && !x.lost; });
+      while (r === undefined && alive(id));
+      if (!alive(id)) return;
+      if (r) return respond(r);
+      const cues = d.hint && (await api("hint", { answer })).prepared; delete d.pending;
+      return d.hint ? hintFrom(gaveUp ? [] : cues, "No hint came back. Have a rough try, or press Show me.") : selfCheck(answer);
     };
     const respond = async (r) => {
       show(rich("div", "say " + r.verdict, r.say));
-      await prepare([...r.board, ...r.steps.flatMap((s) => s.board)]);
-      for (const c of r.board) draw({ color: "green", ...c }, "A");
-      for (const s of r.steps) { await say(s, id); if (!alive(id)) return; }
-      if (r.verdict === "unclear") return form(r.say);
-      if (r.verdict === "wrong" && attempt === 1) { attempt = 2; return form(r.say + " Try once more."); }
-      step.done = r.verdict === "right" ? "right" : "missed"; step.again = false;
-      show(rich("div", "say " + r.verdict, r.say), el("div", { className: "row" }, cont()));
+      if (!(await perform(r, id))) return; // paused: the same reply plays again when they come back
+      delete d.pending; d.drawn.push(...r.board.map((c) => ({ color: "green", ...c, by: "A" })), ...r.steps.flatMap((s) => (s.board || []).map((c) => ({ ...c, by: s.who }))));
+      tell("A", r.say, here); tellSteps(r.steps); if (r.ref) tell("A", "A full answer: " + r.ref, here);
+      if (r.verdict === "unclear") { if (d.hint) { d.hints++; d.hint = false; } return form(r.say); }
+      if (r.verdict !== "right" && d.attempt === 1) { d.attempt = 2; d.sure = undefined; return form(r.say + " Try once more."); }
+      settle(r.verdict === "right" ? (d.sure === "guess" || d.attempt > 1 || d.hints ? "shaky" : "right") : r.verdict === "partly" ? "shaky" : "missed", rich("div", "say " + r.verdict, r.say), r.ref && rich("p", "", "A full answer: " + r.ref));
+    };
+    // Once they have seen the answer there is no going back to a first try, even after a pause
+    const showMe = async () => {
+      const r = d.shown ||= await api("show", { id: lesson.id, q: step.id, text: wrote(), hints: d.hints }); keep();
+      await ready([...r.board, ...r.steps.flatMap((s) => s.board || [])]);
+      show(rich("div", "say", r.ref)); if (!(await perform(r, id))) return;
+      tell("A", r.ref, here); tellSteps(r.steps);
+      settle("missed", rich("div", "say", r.ref), el("p", { className: "muted", textContent: "This one comes back another day, with a new example." }));
     };
     const selfCheck = async (answer) => {
-      const { ref, board: cues } = await api("reveal", { answer });
-      await prepare(cues);
+      const { ref, board: cues } = await api("reveal", { answer }); d.compare = answer; keep();
+      await prepare(cues); if (!alive(id)) return;
       for (const c of cues) draw({ color: "green", ...c }, "A");
-      const mark = (got) => async () => { step.done = (await api("self", { answer, got })).outcome; step.again = false; close(); };
-      show(el("h2", { textContent: "Compare with yours" }), rich("div", "say", ref),
-        el("div", { className: "row" }, el("button", { className: "btn main", textContent: "I got it", onclick: mark(true) }), el("button", { className: "btn", textContent: "I missed it", onclick: mark(false) })));
+      const note = el("span", { className: "muted" }), all = [["I got it", "right", true], ["Partly", "partly"], ["I missed it", "wrong"]].map(([label, got, main]) => button(label, async () => {
+        all.forEach((b) => { b.disabled = true; });
+        try { step.done = (await api("self", { answer, got })).outcome; tell("A", "A full answer: " + ref, here); close(); } catch (e) { note.textContent = e.message; all.forEach((b) => { b.disabled = false; }); } }, main));
+      show(el("h2", { textContent: "Compare with yours" }), wrote() ? rich("p", "muted", "You wrote: " + wrote()) : null, rich("div", "say", ref), row(...all), note);
     };
-    form();
+    // Coming back to a question that was already under way
+    (async () => {
+      await prepare(d.drawn).catch(() => {}); if (!alive(id)) return;
+      for (const c of d.drawn) draw(c, c.by, false);
+      if (d.over) return settle(d.over.outcome, el("div", { className: "say", textContent: "You have done this one." }));
+      if (d.shown) return showMe();
+      if (d.compare) return selfCheck(d.compare);
+      if (d.pending) return waitFor(d.pending);
+      form();
+    })().catch((e) => form(e.message));
   });
 }
-function score(tried) {
-  const missed = tried.filter((s) => s.done === "missed").length;
-  if (!tried.length) return "";
-  return missed ? `You got ${tried.length - missed} of ${tried.length}. Ask your agent for a review tomorrow, and it will start with what you missed.` : `You got ${tried.length} of ${tried.length}. These ideas come back for review in a few days, so they stick.`;
+/** The student wants to ask something. The lesson waits, and picks up from the same line. on: a marked exam question { at, during, back }. */
+function raise(on) {
+  const from = on ? null : resume || (playing ? "play" : ended ? "end" : "still"); pause(); resume = from;
+  const id = run, where = on ? on.at : at, panel = $("ask"), show = (...kids) => { if (alive(id)) { fill(panel, ...kids); panel.hidden = false; } };
+  const back = (main) => button(on ? "Back" : "Keep going", () => { work.question = ""; keep(); pause(); if (on) on.back(); else if (from === "play") play(); else { rebuild(Math.min(at, steps.length)); if (from === "end") finish(++run); } }, main);
+  const text = el("textarea", { value: work.question || "", placeholder: "Ask anything about this. You can draw on the board too.", ariaLabel: "Your question", oninput: () => { work.question = text.value; keep(); } });
+  const note = el("span", { className: "muted" });
+  const send = button("Ask", async () => {
+    const asked = text.value.trim(); if (!asked) { note.textContent = "Type your question first."; return; }
+    send.disabled = true;
+    try {
+      const now = steps[at], soon = !on && steps.slice(at + 1).find((s) => s.type === "ask" && !s.done), { answer, agent } = await api("ask", { id: lesson.id, step: where, during: on ? on.during : now && (now.text || now.prompt), comingUp: soon?.prompt, text: asked, ...(await scene()) });
+      if (!agent) return show(el("div", { className: "say", textContent: "Your agent is not listening right now. Ask it in your chat instead." }), row(back(true)));
+      show(rich("p", "muted", "You asked: " + asked), el("div", { className: "say", textContent: `${names.A} is thinking…` }), row(back()));
+      const reply = await hear(answer, id); if (!alive(id)) return;
+      if (!reply) return show(el("div", { className: "say", textContent: "No reply yet. Ask your agent in your chat." }), row(back(true)));
+      work.question = ""; tell("you", asked, where); tell("A", reply.say, where); tellSteps(reply.steps, where); if (!on) showPlace();
+      (work.asked ||= []).push({ page: pageKey, at: where, board: reply.steps.flatMap((s) => (s.board || []).map((c) => ({ ...c, by: s.who }))) }); keep(); // the drawing stays: they are about to use it
+      show(rich("p", "muted", "You asked: " + asked), rich("div", "say", reply.say), row(back(true), button("Ask something else", () => raise(on)))); await perform(reply, id);
+    } catch (e) { send.disabled = false; note.textContent = e.message; }
+  }, true);
+  drawing(true); show(el("h2", { textContent: "What's your question?" }), text, row(send, back()), note); text.focus({ preventScroll: true });
 }
-async function finish() {
-  playing = false; $("play").textContent = "Play again";
-  const open = steps.map((s, k) => [s, k]).filter(([s]) => s.type === "ask" && (!s.done || s.done === "skipped"));
-  const tried = steps.filter((s) => s.type === "ask" && s.done && s.done !== "skipped");
-  const cover = $("cover");
-  cover.replaceChildren(
-    el("h2", { textContent: open.length ? `${open.length} question${open.length > 1 ? "s" : ""} left` : "Lesson complete" }),
-    el("p", { textContent: open.length ? "Listening is the easy half. Try these and the lesson is done." : lesson.ending || score(tried) }),
-    ...open.map(([s, k]) => el("button", { className: "btn", textContent: s.prompt, onclick: () => seek(k, true) })));
-  cover.hidden = false;
-  try { await api("finished", { id: lesson.id }); } catch {}
+
+// ---------------------------------------------------------------- an exam: nothing is said until it is handed in
+const MARK = { right: ["✓", "Right"], partly: ["½", "Partly right"], wrong: ["✗", "Not right"], blank: ["–", "Left blank"] };
+let watching = 0; // only the newest look at the paper keeps asking for marks
+async function paper() {
+  const P = work.paper ||= { size: steps.length, at: 0, text: {}, sent: {}, spent: 0 }, panel = $("ask"), me = ++watching; work.began ||= Date.now();
+  const asks = steps.slice(0, P.size).map((s, k) => [s, k]).filter(([s]) => s.type === "ask"), key = (s) => "exam:" + s.id;
+  pause(); $("cover").hidden = true;
+  const show = (...kids) => { fill(panel, ...kids); panel.hidden = false; panel.scrollTop = 0; };
+  const chips = (now, go, look) => el("div", { className: "steps" }, ...asks.map(([s], n) => { const b = button(String(n + 1), () => go(n)); b.className = look(s); if (n === now) b.setAttribute("aria-current", "true"); return b; }));
+  // The clock counts time spent here, and never takes the paper away
+  const clock = lesson.time ? el("p", { className: "muted" }) : null; let last = Date.now();
+  const tick = () => { P.spent += Math.min(90000, Date.now() - last); last = Date.now(); const left = lesson.time - Math.floor(P.spent / 60000); if (clock) clock.textContent = left > 0 ? `${left} minute${left > 1 ? "s" : ""} left` : "Time is up. Finish your thought and hand it in."; };
+  if (!P.handed) { tick(); const timer = setInterval(() => { if (P.handed || me !== watching) return clearInterval(timer); tick(); keep(); }, 10000); }
+
+  const store = async () => { // send this answer if it changed, so it can be marked while they work
+    const s = asks.find(([q]) => key(q) === pageKey)?.[0]; if (!s) return; // the one whose board is showing, even on the last page
+    const text = (P.text[s.id] || "").trim(), now = text + "|" + inkMark();
+    if (!text && !inkHere().length) { delete P.sent[s.id]; return keep(); }
+    if (P.sent[s.id]?.now === now) return;
+    const { answer } = await api("answer", { id: lesson.id, q: s.id, text, attempt: 1, held: true, replaces: P.sent[s.id]?.answer, ...(await scene()), ink: inkMark() });
+    P.sent[s.id] = { now, answer }; keep();
+  };
+  const asked = (n) => { const [s] = asks[n]; return rich("h2", "", `${n + 1}. ${s.prompt}${s.points ? ` (${s.points} point${s.points > 1 ? "s" : ""})` : ""}`); };
+  const sit = (n) => {
+    P.at = n; keep(); const note = el("span", { className: "muted" }), all = (off) => panel.querySelectorAll("button").forEach((b) => { b.disabled = off; });
+    const go = (to) => async () => { all(true); try { await store(); sit(to); } catch (e) { note.textContent = "That was not saved: " + e.message; all(false); } };
+    const nav = chips(n, (to) => go(to)(), (s) => (P.sent[s.id] || P.text[s.id]?.trim() ? "done" : ""));
+    if (n >= asks.length) {
+      const blank = asks.map(([s], k) => [s, k + 1]).filter(([s]) => !P.sent[s.id]).map(([, k]) => k), guess = el("input", { className: "num", type: "number", min: 0, max: 100, value: P.expected ?? "", ariaLabel: "The score you expect, in percent", oninput: () => { P.expected = guess.value; keep(); } });
+      drawing(false); board.setActiveTool({ type: "selection" });
+      return show(el("h2", { textContent: "Ready to hand it in?" }), nav, clock, blank.length ? el("p", { textContent: `Still blank: ${blank.join(", ")}.` }) : null, el("label", {}, "What score do you expect? ", guess, " %"),
+        row(button("Hand it in", async () => { all(true); try { await store(); await handIn(); } catch (x) { all(false); note.textContent = x.message; } }, true), button("Back", go(asks.length - 1))), note);
+    }
+    const [s, k] = asks[n]; rebuild(k, key(s)); roomy = true; drawing(s.kind === "draw"); fitFrame(); render(); pendingCam = true; board.setActiveTool({ type: s.kind === "draw" ? "freedraw" : "selection" });
+    const text = el("textarea", { value: P.text[s.id] || "", placeholder: s.kind === "draw" ? "Draw on the board. Add words here if you want." : "Type your answer", ariaLabel: "Your answer", oninput: () => { P.text[s.id] = text.value; keep(); } });
+    show(nav, clock, ...given(k), asked(n), text, row(button("Next", go(n + 1), true), n ? button("Back", go(n - 1)) : null), note);
+  };
+  const handIn = async () => {
+    tick(); P.minutes = Math.max(1, Math.round(P.spent / 60000));
+    const { answer, blanks = {} } = await api("handin", { id: lesson.id, answers: asks.map(([s]) => P.sent[s.id]?.answer).filter(Boolean), blank: asks.filter(([s]) => !P.sent[s.id]).map(([s]) => s.id), expected: P.expected && P.expected + "%", minutes: P.minutes });
+    for (const [q, id] of Object.entries(blanks)) P.sent[q] = { answer: id };
+    P.handed = answer; await save(); watch();
+  };
+
+  // ---- handed in: marks arrive while they look around
+  let marks = {}, overall = null, alone = false, view = "list";
+  const left = () => asks.filter(([s]) => !marks[s.id]).length;
+  const fetchMarks = async () => { const got = (await api(`marks?id=${lesson.id}&answers=${asks.map(([s]) => P.sent[s.id]?.answer).filter(Boolean)}`)).marks; marks = Object.fromEntries(got.map((m) => [m.q, m])); for (const [s] of asks) if (marks[s.id]) s.done = { right: "right", partly: "shaky" }[marks[s.id].verdict] || "missed"; };
+  const list = () => {
+    pause(); view = "list"; $("caption").replaceChildren(); caption(null); board.setActiveTool({ type: "selection" });
+    const more = steps.slice(P.size).filter((s) => s.type === "ask"), tried = more.filter((s) => s.done && s.done !== "skipped"), todo = tried.length < more.length, got = asks.map(([s]) => marks[s.id]), add = (k) => got.reduce((t, m) => t + m.points[k], 0);
+    const total = left() ? "" : got.every((m) => m.points) ? `${add(0)} of ${add(1)} points` : overall ? "" : `${got.reduce((t, m) => t + ({ right: 1, partly: 0.5 }[m.verdict] || 0), 0)} of ${asks.length}`, mine = got.some((m) => m && !m.say && m.verdict !== "blank");
+    show(el("h2", { textContent: overall ? total || "Your results" : left() ? (alone ? "Mark it yourself" : `${names.A} is marking your paper…`) : alone ? `You ${mine ? "gave yourself" : "got"} ${total}` : got.every((m) => m.points) ? total : `${names.A} is adding it up…` }),
+      overall && rich("div", "say", overall.say),
+      el("p", { className: "muted", textContent: [`You took ${P.minutes} minute${P.minutes > 1 ? "s" : ""}.`, P.expected && `You expected ${P.expected}%.`, alone && left() && (overall ? "Open what has no mark yet and compare it with the answer." : "Your agent is not listening, so open each question and compare it with the answer."), !alone && !overall && !left() && `${names.A} is choosing what to fix first…`].filter(Boolean).join(" ") }),
+      tried.length ? el("p", { textContent: "Since then: " + score(tried) }) : null,
+      todo ? row(button(at > P.size ? "Keep going" : "Fix the biggest mistake", () => { if (at < P.size || at >= steps.length) at = P.size; $("controls").hidden = $("lines").hidden = false; keep(); play(); }, true)) : null,
+      el("div", { className: "marks" }, ...asks.map(([s], n) => { const m = marks[s.id], [sign, word] = MARK[m?.verdict] || ["…", alone ? "Not marked yet" : "Being marked"]; const b = el("button", { onclick: () => open(n) }, el("span", { className: "mark " + (m?.verdict || ""), textContent: m?.points ? m.points.join("/") : sign, title: word }), rich("span", "", `${n + 1}. ${m?.say || (m ? word : s.prompt)}`)); return b; })),
+      row(todo || left() ? null : button("Go through it", () => open(0), true), button("Ask something", () => ask())));
+  };
+  const ask = (n) => { const [s, k] = asks[n] || [null, P.size - 1]; view = {}; raise({ at: k, during: s ? s.prompt : "their exam results", back: () => (s ? open(n) : list()) }); };
+  const watch = async () => {
+    await fetchMarks().catch(() => {}); if (me !== watching) return; list();
+    for (let t = 0, before = ""; me === watching; t++) {
+      const r = await api("reply?answer=" + P.handed).catch(() => ({}));
+      if (r.reply && !overall) { overall = r.reply; await grow().catch(() => {}); }
+      await fetchMarks().catch(() => {}); if (me !== watching) return;
+      if (overall) alone = true; else if (r.agent !== undefined) alone = t > 5 && !r.agent; // what has no mark by now is theirs to compare
+      const now = JSON.stringify([Object.values(marks).map((m) => [m.q, m.verdict, m.say]), overall?.say, alone, steps.length]);
+      if (now !== before) { before = now; if (view === "list") list(); else if (view.waiting && (alone || marks[view.waiting])) open(view.n); }
+      await sleep(t < 120 ? 1000 : 3000);
+    }
+  };
+  const open = async (n) => { // one question again, on the student's own board
+    pause(); const mine = run, [s, k] = asks[n], m = marks[s.id]; view = { n, waiting: m || alone ? null : s.id }; $("caption").replaceChildren(); caption(null); rebuild(k, key(s));
+    const nav = chips(n, open, (q) => (marks[q.id] ? "done" : "")), end = () => row(n < asks.length - 1 ? button("Next", () => open(n + 1), true) : null, button("Back to the results", list, n === asks.length - 1), button("Ask about this", () => ask(n)));
+    const said = (work.said || []).filter((x) => x.at === k).map((x) => rich("p", x.who === "you" ? "muted" : "", `${x.who === "you" ? "You asked" : names[x.who]}: ${x.text}`)); // what they asked about it since
+    const top = [nav, ...given(k), asked(n), P.text[s.id]?.trim() ? rich("p", "muted", "You wrote: " + P.text[s.id].trim()) : null];
+    if (!m && !alone) return show(...top, el("p", { textContent: "This one is still being marked." }), end());
+    if (!m) {
+      const { ref, board: cues } = await api("reveal", { answer: P.sent[s.id].answer }); await prepare(cues); if (!alive(mine)) return;
+      const all = [["I got it", "right", true], ["Partly", "partly"], ["I missed it", "wrong"]].map(([label, got, main]) => button(label, async () => { all.forEach((b) => { b.disabled = true; }); await api("self", { answer: P.sent[s.id].answer, got }); await fetchMarks(); if (!alive(mine)) return; const next = asks.findIndex(([q], i) => i > n && !marks[q.id]); if (next > 0) open(next); else list(); }, main));
+      show(...top, rich("div", "say", ref), row(...all));
+      for (const c of cues) draw({ color: "green", ...c }, "A"); return;
+    }
+    show(...top, rich("div", "say " + m.verdict, `${m.points ? m.points.join(" of ") + "." : MARK[m.verdict][0]} ${m.say || MARK[m.verdict][1]}`), m.verdict === "right" ? null : rich("p", "", "A full answer: " + m.ref), ...said, end());
+    await prepare([...m.board, ...m.steps.flatMap((x) => x.board || [])]); if (alive(mine)) await perform({ board: m.verdict === "right" ? [] : m.board, steps: m.steps }, mine);
+  };
+  $("controls").hidden = true; $("lines").hidden = true;
+  if (P.handed) watch(); else sit(Math.min(P.at, asks.length));
+}
+
+// ---------------------------------------------------------------- the end
+const DONE = { lesson: "Lesson complete", review: "Review complete", exam: "Exam complete" };
+/** What they can do alone is the honest number, so it comes first. */
+function score(tried) {
+  if (!tried.length) return "";
+  const n = (k) => tried.filter((s) => s.done === k).length, help = n("shaky"), missed = n("missed");
+  return `${n("right")} of ${tried.length} right on your own${help ? `, ${help} with a hint, a second try or a guess` : ""}${missed ? `, ${missed} missed` : ""}. ${help + missed ? "Those come back another day, in a new example." : "They come back another day, so they stick."}`;
+}
+/** The last board stays in view, with the result beside it. */
+async function finish(id) {
+  playing = false; ended = true; $("play").textContent = "Play again"; caption(null); drawing(false);
+  const asks = steps.map((s, k) => [s, k]).filter(([s, k]) => s.type === "ask" && k >= (work.paper?.size || 0)), open = asks.filter(([s]) => !s.done || s.done === "skipped"), tried = asks.map(([s]) => s).filter((s) => s.done && s.done !== "skipped");
+  const words = el("div", { className: "say" }), next = row(), panel = $("ask"), head = el("h2", { textContent: open.length ? `${open.length} question${open.length > 1 ? "s" : ""} left` : DONE[lesson.mode] || DONE.lesson });
+  fill(panel, head, el("p", { textContent: open.length ? "These are the part that makes it stick." : lesson.ending || score(tried) }),
+    open.length ? el("div", { className: "marks" }, ...open.map(([s, k]) => el("button", { onclick: () => seek(k, true) }, el("span", { className: "mark", textContent: "?" }), rich("span", "", s.prompt)))) : null, words, next);
+  panel.hidden = false; if (work.paper) next.append(button("Back to the results", () => paper()));
+  const { answer, agent } = work.end?.size === steps.length ? work.end : await api("finished", { id: lesson.id }).catch(() => ({}));
+  if (!agent || !alive(id)) return; work.end = { size: steps.length, answer, agent }; keep();
+  words.textContent = `${names.A} is choosing what comes next…`; const from = steps.length, r = await hear(answer, id); if (!alive(id)) return;
+  words.replaceChildren(r ? rich("span", "", r.say) : ""); if (r) showPlace();
+  if (r && steps.length > from) { if (!open.length) head.textContent = "A little more"; next.prepend(button("Keep going", () => { at = from; play(); }, true)); }
+  if (r?.steps.length) await perform(r, id);
+  for (let t = 0; r && steps.length === from && t < 30 && alive(id); t++) { // the next session, once the agent has left it on the home page
+    const up = (await api("library").catch(() => ({}))).lessons?.find((l) => l.later); if (up && alive(id)) { next.append(el("a", { className: "btn", href: "?lesson=" + up.id, textContent: "Next: " + up.title, style: "white-space: normal" })); break; }
+    await sleep(4000);
+  }
 }
 
 // ---------------------------------------------------------------- page
+const KIND = { lesson: "Lesson", review: "Review", exam: "Practice exam" };
 async function shelf() {
-  const { lessons, due } = await api("library");
-  $("cover").replaceChildren(el("h2", { textContent: "Your lessons" }), el("p", { textContent: due ? `${due} idea${due > 1 ? "s are" : " is"} ready to review. Ask your agent for a review.` : lessons.length ? "" : "None yet. Ask your agent to teach you something." }),
-    el("div", { className: "shelf" }, ...lessons.map((l) => el("a", { href: "?lesson=" + l.id }, el("span", { textContent: l.title }), el("span", { className: "muted", textContent: l.left ? `${l.left} question${l.left > 1 ? "s" : ""} left` : "Complete" })))));
+  const { lessons } = await api("library"), cover = $("cover"), next = lessons.find((l) => l.later), past = lessons.filter((l) => l !== next && !l.later), courses = [...new Set(past.map((l) => l.course))];
+  const line = (text) => { const hint = el("span", { className: "muted", textContent: "Copy" }), b = el("button", { className: "row", onclick: async () => { try { await navigator.clipboard.writeText(text); hint.textContent = "Copied"; } catch { hint.textContent = "Type this"; } setTimeout(() => { hint.textContent = "Copy"; }, 1800); } }, el("span", { textContent: text }), hint); return b; };
+  cover.classList.add("home"); document.querySelector("main").classList.add("home");
+  cover.replaceChildren(...[
+    next && el("section", { className: "shelf" }, el("div", { className: "next" }, el("h2", { textContent: next.title }), el("p", { textContent: next.summary }), el("a", { className: "btn main", href: "?lesson=" + next.id, textContent: next.mode === "lesson" ? "Start" : `Start ${KIND[next.mode].toLowerCase()}` }))),
+    el("section", { className: "shelf" }, el("h2", { textContent: "Say this to your agent" }), line("Teach me what we did in class this week"), line("Quiz me, I've got ten minutes"), line("Test me for the midterm")),
+    ...courses.map((c) => el("section", { className: "shelf" }, el("h2", { textContent: c }), ...past.filter((l) => l.course === c).map((l) => el("a", { className: "row", href: "?lesson=" + l.id }, el("span", { textContent: l.title }), el("span", { className: "muted", textContent: `${KIND[l.mode] || "Lesson"}${l.left ? `, ${l.left} question${l.left > 1 ? "s" : ""} left` : ""}` }))))),
+  ].filter(Boolean));
+}
+async function loadImages(images) {
+  await Promise.all(Object.entries(images).filter(([name]) => !IMAGES[name]).map(async ([name, file]) => {
+    const blob = await (await fetch(`file/${lesson.id}/img/${encodeURIComponent(file)}`)).blob();
+    const url = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+    const img = new Image(); img.src = url;
+    try { await img.decode(); } catch { throw new Error(`The picture ${file} cannot be opened. Ask your agent to save it as a PNG.`); }
+    IMAGES[name] = { url, w: img.naturalWidth, h: img.naturalHeight, type: blob.type };
+  }));
 }
 async function start() {
   const id = new URLSearchParams(location.search).get("lesson") || (window.learnlyDemo && "demo");
   if (!id) return shelf();
-  lesson = await api("lesson?id=" + id);
-  steps = lesson.steps;
+  const looking = new URLSearchParams(location.search).has("look"), got = await api(`lesson?id=${id}&tab=${tab}${looking ? "&look=1" : ""}`);
+  lesson = { ...got, mode: got.mode || "lesson" };
   document.title = lesson.title; $("title").textContent = lesson.title; $("course").textContent = lesson.course;
-  await Promise.all(Object.entries(lesson.images).map(async ([name, file]) => {
-    const blob = await (await fetch(`file/${id}/img/${encodeURIComponent(file)}`)).blob();
-    const url = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
-    const img = new Image(); img.src = url; await img.decode();
-    IMAGES[name] = { url, w: img.naturalWidth, h: img.naturalHeight, type: blob.type };
-  }));
-  await prepare(steps.flatMap((s) => s.board || []));
-  steps.forEach((s, k) => (s.board || []).forEach((c, j) => { if (c.op === "page") c.key = `${k}:${j}`; }));
-  if (new URLSearchParams(location.search).has("look")) return lookAll().catch((e) => api("looked", { id, sheets: [], problems: [e.message] }));
-  const line = (s, k) => el("button", { className: "l " + (s.type === "ask" ? "ask" : s.who), onclick: () => seek(k) },
-    el("span", { className: "who", textContent: s.type === "ask" ? "Your turn" : names[s.who] }), rich("span", "", s.type === "ask" ? s.prompt : s.text));
-  $("lines").replaceChildren(...steps.map(line));
-  $("pos").max = steps.length - 1; $("play").disabled = false; $("tools").hidden = $("controls").hidden = false;
-  at = Math.min(recall("at:" + id, 0), steps.length); if (at >= steps.length) at = 0;
+  await loadImages(got.images); await addSteps(got.steps);
+  if (looking) return lookAll(new URLSearchParams(location.search).get("on")).catch((e) => api("looked", { id, sheets: [], problems: [e.message] }));
+  if (got.work) { work = { ...work, ...got.work }; for (const [k, els] of Object.entries(work.ink || {})) userInk.set(k, els); for (const s of steps) if (work.again?.includes(s.id) || (work.drafts[s.id]?.open && !work.drafts[s.id].over)) s.again = true; for (const x of work.said || []) putSaid(x);
+    await prepare((work.asked || []).flatMap((x) => x.board)).catch(() => {}); }
+  const exam = lesson.mode === "exam";
+  $("voices").hidden = quiet(); $("raise").hidden = !!window.learnlyDemo; $("play").disabled = false; $("tools").hidden = false; $("controls").hidden = $("lines").hidden = exam && !(work.at >= work.paper?.size); caption(null);
+  at = Math.min(work.at || 0, steps.length); const over = at > 0 && at >= steps.length;
   rebuild(at); showPlace();
-  for (let t = 0; synth && !voiceList.length && t < 10; t++) { await sleep(100); loadVoices(); } // browsers load voices late
+  for (let t = 0; synth && robot && !voiceList.length && t < 10; t++) { await sleep(100); loadVoices(); } // browsers load voices late
+  const paperAsks = steps.slice(0, work.paper?.size).filter((s) => s.type === "ask"), asks = paperAsks.length, worth = paperAsks.reduce((t, s) => t + (s.points || 0), 0), voice = el("p"), going = at || work.paper, first = run;
+  const news = (v) => { voice.textContent = quiet() || robot || !v ? "" : v.recording ? (v.recorded ? "The last voices are still being recorded. You can start now." : "Getting the voices ready. You can start in a moment.") : v.recorded ? "" : "No recorded voices yet, so this plays as captions. Ask your agent to record it."; };
   fill($("cover"), el("h2", { textContent: lesson.title }), el("p", { textContent: lesson.summary }),
-    el("button", { className: "btn main", textContent: at ? "Keep going" : "Start", onclick: play }),
-    at ? el("button", { className: "btn", textContent: "Start over", onclick: () => seek(0, true) }) : null,
-    !robot && !steps.some((s) => s.audio) ? el("p", { textContent: "No recorded voices yet, so this plays as captions. Ask your agent to record it." }) : null);
+    exam ? el("p", { textContent: `${asks} question${asks > 1 ? "s" : ""}${worth ? `, ${worth} points` : ""}${lesson.time ? `, ${lesson.time} minutes` : ""}. You can go back and change answers. Nothing is marked in front of you until you hand it in.` }) : lesson.mode === "review" ? el("p", { textContent: `${asks} question${asks > 1 ? "s" : ""}. What you miss may come back at the end.` }) : null,
+    work.paper?.handed ? button("See the results", () => paper(), true) : over && !exam ? button("See how it went", () => { $("cover").hidden = true; showPlace(); finish(++run); }, true) : button(going ? "Keep going" : "Start", play, true), at && !exam ? button(over ? "Play again" : "Start over", () => { fresh(0); play(); }) : null, voice);
+  if (window.learnlyDemo) return; news(lesson.voice);
+  while (lesson.voice?.recording && run === first) { await sleep(2000); lesson.voice = await api("voice?id=" + id).catch(() => null); news(lesson.voice); }
 }
 $("play").onclick = () => (playing ? pause() : play());
+$("raise").onclick = () => raise();
 $("pos").onchange = (e) => seek(Number(e.target.value));
 $("rate").value = String(rate); $("rate").onchange = (e) => { rate = Number(e.target.value); store("rate", rate); };
 $("follow").onclick = (e) => { follow = !follow; e.target.classList.toggle("on", follow); e.target.setAttribute("aria-pressed", follow); if (follow) moveCamera(true); };
-$("clear").onclick = () => { userInk.delete(pageKey); render(); };
+$("clear").onclick = () => { userInk.delete(pageKey); render(); keep(); };
 $("voices").onclick = () => { if (playing) pause();
   $("voiceNote").textContent = steps.some((s) => s.audio) ? "This lesson has recorded voices. Want different ones? Ask your agent." : "This lesson has no recorded voices yet, so it plays as captions. Ask your agent to record it.";
   $("voiceBox").showModal(); };
@@ -778,15 +1107,16 @@ for (const who of ["A", "M"]) {
   pick.onchange = () => { chosen[who] = pick.value; store("voices", chosen); };
   document.querySelector(`[data-try=${who}]`).onclick = () => { stopSound(); speak({ who, text: who === "A" ? "Okay, this one is going to be on the exam. Ready?" : "Wait, say that again. I want to get this right." }, () => {}, () => {}); };
 }
+new ResizeObserver(current).observe($("lines"));
 new ResizeObserver(() => { if (board) { board.refresh(); requestAnimationFrame(() => moveCamera(false)); } }).observe($("board"));
 window.addEventListener("keydown", (e) => {
-  if (!steps.length || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]") || (e.target !== document.body && !e.target.closest?.("#lines"))) return;
+  if (!steps.length || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]") || $("controls").hidden || (e.target !== document.body && !e.target.closest?.("#lines"))) return;
   if (e.key === " " && e.target === document.body) { e.preventDefault(); $("play").click(); }
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); seek(at + (e.key === "ArrowRight" ? 1 : -1)); }
 });
-window.addEventListener("pagehide", () => synth?.cancel());
-document.fonts.addEventListener("loadingdone", () => { if (board && lesson && !playing) rebuild(at); });
-setInterval(() => api("ping?page=1").catch(() => {}), 20000);
+window.addEventListener("pagehide", () => { synth?.cancel(); if (saving && !window.learnlyDemo) navigator.sendBeacon("work", JSON.stringify(packed())); });
+document.fonts.addEventListener("loadingdone", () => { if (board && lesson && !playing && $("ask").hidden) rebuild(at); });
+setInterval(() => api("ping?page=" + (lesson?.id || "")).catch(() => {}), 20000);
 
 createRoot($("board")).render(React.createElement(Excalidraw, {
   excalidrawAPI: async (a) => {
@@ -798,8 +1128,8 @@ createRoot($("board")).render(React.createElement(Excalidraw, {
     requestAnimationFrame(frame);
     try { await start(); } catch (e) { $("cover").replaceChildren(el("h2", { textContent: "This lesson could not open" }), el("p", { textContent: e.message })); }
   },
-  initialData: { appState: { viewBackgroundColor: "#fffdf8", currentItemFontFamily: FONT, currentItemStrokeColor: "#1971c2", currentItemStrokeWidth: 2 } },
-  onChange: (elements) => { if (pageKey) userInk.set(pageKey, elements.filter((e) => !hostIds.has(e.id) && !e.isDeleted)); },
+  initialData: { appState: { viewBackgroundColor: "#fffdf8", currentItemFontFamily: FONT, currentItemStrokeColor: "#9c36b5", currentItemStrokeWidth: 1 } },
+  onChange: (elements) => { if (!pageKey || !steps.length) return; const was = inkMark(); userInk.set(pageKey, elements.filter((e) => !hostIds.has(e.id) && !e.isDeleted)); if (inkMark() !== was) keep(); },
   theme: "light",
   UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, toggleTheme: false,
     changeViewBackgroundColor: false, clearCanvas: false }, tools: { image: false } },

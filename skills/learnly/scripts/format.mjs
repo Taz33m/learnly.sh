@@ -25,6 +25,10 @@ export const OPS = {
 const REFS = { arrow: ["from", "to"], rel: ["a", "b"], link: ["a", "b"], end: ["at", "toward"] };
 for (const op of ["circle", "highlight", "underline", "note", "cross", "check", "dim", "erase", "zoom"]) REFS[op] = ["target"];
 const NEEDS = { page: 1, box: 4, text: 4, image: 5, entity: 5, arrow: 2, line: 4, dot: 3, axes: 5, curve: 2, area: 3, math: 4, excalidraw: 2, rel: 5, link: 2, end: 3, note: 2 };
+export const MODES = ["lesson", "review", "exam"];
+const SPOTS = new Set(["circle", "highlight", "underline", "cross", "check"]); // these also take a place on the board: x y w h
+const OPTIONS = new Set(["on", "color", "size", "w", "h", "side", "align", "dashed", "width", "over", "label", "both", "grid", "fill", "shape", "head", "id", "xrange", "yrange", "xticks", "yticks", "xlabel", "ylabel", ...Object.values(OPS).flat()]);
+const SAME = { purple: "violet", gray: "grey" };
 const NUMERIC = new Set(["x", "y", "w", "h", "x1", "y1", "x2", "y2", "size"]);
 const ENDS = new Set(["1", "01", "1N", "0N"]);
 const COLORS = new Set(["black", "red", "green", "blue", "orange", "violet", "pink", "grey", "teal", "yellow", "white"]);
@@ -127,17 +131,17 @@ function place(cue, g) {
   }
   const out = { ...cue }, sx = g.w / (g.xrange[1] - g.xrange[0]), sy = g.h / (g.yrange[1] - g.yrange[0]);
   for (const [a, b] of [["x", "y"], ["x1", "y1"], ["x2", "y2"]]) if (cue[a] !== undefined) [out[a], out[b]] = toBoard(g, cue[a], cue[b]);
-  if (cue.op === "box" && cue.w) out.w = cue.w * sx;
-  if (cue.op === "box" && cue.h) { out.h = cue.h * sy; }
+  if ((cue.op === "box" || cue.spot) && cue.w) out.w = cue.w * sx;
+  if ((cue.op === "box" || cue.spot) && cue.h) { out.h = cue.h * sy; out.y -= out.h; } // on a graph it covers y up to y + h
   return out;
 }
 
 // ---- parsing
 function tokens(s, raw) {
-  const out = [];
+  const out = []; out.quoted = new Set(); // a token in quotes is always text, even "y=5"
   const re = /\s*((?:[^\s"]|"(?:[^"\\]|\\.)*")+)/gy;
   let m;
-  while ((m = re.exec(s))) out.push(m[1].replace(/"((?:[^"\\]|\\.)*)"/g, (_, q) => raw ? q.replace(/\\"/g, '"') : q.replace(/\\n/g, "\n").replace(/\\(.)/g, "$1")));
+  while ((m = re.exec(s))) { if (m[1][0] === '"') out.quoted.add(out.length); out.push(m[1].replace(/"((?:[^"\\]|\\.)*)"/g, (_, q) => raw ? q.replace(/\\"/g, '"') : q.replace(/\\n/g, "\n").replace(/\\(.)/g, "$1"))); }
   if ((s.match(/(?<!\\)"/g) || []).length % 2) throw new Error("a quotation mark is not closed");
   return out;
 }
@@ -149,20 +153,23 @@ function parseCue(src) {
     try { elements = JSON.parse(native[2]); } catch (e) { throw new Error(`excalidraw: not valid JSON (${e.message})`); }
     return { op: "excalidraw", id: native[1], elements, word: native[3] };
   }
-  const [op, ...rest] = tokens(src, src.startsWith("math")); // LaTeX keeps its backslashes
+  const all = tokens(src, src.startsWith("math")), [op, ...rest] = all; // LaTeX keeps its backslashes
   const names = OPS[op];
   if (!names) throw new Error(`unknown board action "${op}". Known: ${Object.keys(OPS).join(", ")}`);
   const cue = { op }, pos = [];
-  for (const t of rest) {
-    const kv = /^([a-z]+)=(?!=)([\s\S]*)$/.exec(t);
-    if (t.startsWith("^")) cue.word = t.slice(1);
-    else if (kv) cue[kv[1]] = kv[2];
+  rest.forEach((t, i) => {
+    const kv = /^([a-z]\w*)=(?!=)([\s\S]*)$/i.exec(t);
+    if (all.quoted.has(i + 1)) pos.push(t);
+    else if (t.startsWith("^")) cue.word = t.slice(1);
+    else if (kv) { if (!OPTIONS.has(kv[1])) throw new Error(`${op} has no option "${kv[1]}". Put text in quotes`); cue[kv[1]] = kv[2]; }
     else pos.push(t);
-  }
+  });
+  if (cue.color) cue.color = SAME[cue.color] || cue.color;
+  if (SPOTS.has(op) && pos.length === 4 && pos.every((v) => Number.isFinite(Number(v)))) { [cue.x, cue.y, cue.w, cue.h] = pos.splice(0).map(Number); cue.spot = true; }
   if (pos.length > names.length) throw new Error(`too many arguments for ${op}. Use: ${op} ${names.join(" ")}. Put text in quotes`);
   pos.forEach((v, i) => { cue[names[i]] = v; });
-  const missing = names.slice(0, NEEDS[op] ?? names.length).filter((n) => cue[n] === undefined);
-  if (missing.length) throw new Error(`${op} is missing ${missing.join(", ")}. Use: ${op} ${names.join(" ")}`);
+  const missing = names.slice(0, NEEDS[op] ?? names.length).filter((n) => cue[n] === undefined && !cue.spot);
+  if (missing.length) throw new Error(`${op} is missing ${missing.join(", ")}. Use: ${op} ${names.join(" ")}${SPOTS.has(op) ? `, or ${op} x y w h` : ""}`);
   for (const k of Object.keys(cue)) if (NUMERIC.has(k)) {
     cue[k] = Number(cue[k]);
     if (!Number.isFinite(cue[k])) throw new Error(`${op}: ${k} must be a number`);
@@ -179,11 +186,12 @@ function parseCue(src) {
 
 /**
  * Parse a lesson, or with {fix: true, ids} a short fix that may point at things already on the board.
- * Returns { lesson: {title, summary, course, steps}, problems, warnings }.
+ * silent: the lines are read, not heard, so they may contain symbols and $LaTeX$.
+ * Returns { lesson: {title, summary, course, mode, steps}, problems, warnings }.
  */
-export function parse(source, { fix = false, ids = [], graphs: given = {}, images = null } = {}) {
-  const problems = [], warnings = [], steps = [];
-  let head = null, graphs = { ...given }, known = new Set(ids), placed = new Map(), last = null, ask = null, said = 0, from = 0;
+export function parse(source, { fix = false, ids = [], graphs: given = {}, placed: there = [], images = null, silent = false } = {}) {
+  const problems = [], warnings = [], steps = [], early = [];
+  let head = null, graphs = { ...given }, known = new Set(ids), placed = new Map(there), last = null, ask = null, said = 0, from = 0;
   const askIds = new Set();
 
   const board = (cue, n) => {
@@ -199,6 +207,7 @@ export function parse(source, { fix = false, ids = [], graphs: given = {}, image
       if (cue[k] !== undefined && !known.has(cue[k]) && !(cue.op === "zoom" && cue[k] === "page"))
         problems.push(`line ${n}: "${cue[k]}" is not on the board at this point`);
     }
+    if (cue.op === "image" && images && !images.includes(cue.name)) cue.name = cue.name.replace(/\.\w+$/, "");
     if (cue.op === "image" && images && !images.includes(cue.name)) problems.push(`line ${n}: no image "${cue.name}" in the lesson's img folder`);
     const box = layout(cue)?.bbox;
     if (box) {
@@ -225,19 +234,27 @@ export function parse(source, { fix = false, ids = [], graphs: given = {}, image
     const n = i + 1, line = raw.trim();
     if (!line) return;
     try {
-      if (line.startsWith("#")) {
+      if (line === "---" && !fix) { closeAsk(); last = null; from = 0; } // a part that was added later starts here
+      else if (line.startsWith("#")) {
         if (head || fix) return;
-        const [title, summary, ...rest] = line.replace(/^#+\s*/, "").split("|").map((p) => p.trim());
+        const [title, summary, ...more] = line.replace(/^#+\s*/, "").split("|").map((p) => p.trim()), rest = more.flatMap((p) => p.split(/\s+(?=\w+=)/));
         const course = rest.map((p) => /^course=(.+)$/.exec(p)?.[1]).find(Boolean);
-        head = { title, summary: summary || "", course };
+        const mode = rest.map((p) => /^mode=(.+)$/.exec(p)?.[1]).find(Boolean) || "lesson";
+        const time = Number(rest.map((p) => /^time=(\d+)$/.exec(p)?.[1]).find(Boolean)) || undefined; // minutes, for an exam
+        head = { title, summary: summary || "", course, mode, time };
+        if (!MODES.includes(mode)) problems.push(`line ${n}: unknown mode "${mode}". Known: ${MODES.join(", ")}`);
+        silent ||= mode === "exam";
         if (!summary || !course) problems.push(`line ${n}: the first line should be "# Title | One-sentence summary | course=name"`);
       } else if (line.startsWith("%")) {
         if (!/^%\s*\S.*?\s*\/[^/]+\/$/.test(line)) throw new Error("a pronunciation looks like: % Giffen /ɡˈɪfən/");
       } else if (line.startsWith("@")) {
-        if (!last) throw new Error("a board action needs a spoken line before it");
         if (ask) throw new Error('board actions after a question start with "=@"');
         const cue = parseCue(line.slice(1).trim());
         if (fix && cue.op === "page") throw new Error("a fix is drawn on the board the student is looking at, so it cannot start a page. The drawn answer appears by itself after a second miss");
+        if (!last) { // drawn as the first line starts
+          if (cue.word) throw new Error(`"^${cue.word}" needs its spoken line above it`);
+          board(cue, n); early.push(cue); return;
+        }
         if (cue.word) {
           const hay = last.text.toLowerCase(), word = cue.word.toLowerCase().replace(/[.,?!;:]+$/, "");
           let at = hay.indexOf(word, from);
@@ -250,13 +267,13 @@ export function parse(source, { fix = false, ids = [], graphs: given = {}, image
       } else if (line.startsWith("?")) {
         if (fix) throw new Error("a fix cannot contain a question");
         closeAsk();
-        if (!steps.length) throw new Error("a question needs a spoken line before it");
+        if (!steps.length || early.length) throw new Error("a question needs a spoken line before it");
         const [id, kind, ...rest] = tokens(line.slice(1).trim(), true);
-        const concept = rest.map((t) => /^concept=(.+)$/.exec(t)?.[1]).find(Boolean), prompt = rest.filter((t) => !t.startsWith("concept=")).join(" ");
-        if (!["type", "draw"].includes(kind) || !concept || !prompt) throw new Error('use: ? id type|draw concept=name "What the student should do"');
+        const concept = rest.map((t) => /^concept=(.+)$/.exec(t)?.[1]).find(Boolean), worth = rest.map((t) => /^points=(\d+)$/.exec(t)?.[1]).find(Boolean), prompt = rest.filter((t) => !/^(concept|points)=/.test(t)).join(" ");
+        if (!["type", "draw"].includes(kind) || !concept || !prompt) throw new Error('use: ? id type|draw concept=name "What the student should do", and points=4 on an exam');
         if (askIds.has(id)) throw new Error(`question id "${id}" is used twice`);
         askIds.add(id);
-        ask = { type: "ask", id, kind, concept, prompt, ref: "", refBoard: [], mistakes: [], at: n, ids: [...known], graphs: { ...graphs }, before: new Set(known) };
+        ask = { type: "ask", id, kind, concept, prompt, points: Number(worth) || undefined, ref: "", refBoard: [], mistakes: [], at: n, ids: [...known], graphs: { ...graphs }, placed: [...placed], before: new Set(known) };
         steps.push(ask);
       } else if (line.startsWith("=@")) {
         if (!ask) throw new Error('"=@" belongs under a question');
@@ -275,15 +292,17 @@ export function parse(source, { fix = false, ids = [], graphs: given = {}, image
         const m = /^([AM]):\s+(.*?)\s*(?:\{(\d+(?:\.\d+)?)\})?$/.exec(line);
         if (!m) throw new Error('not understood. Spoken lines start with "A: " or "M: "');
         closeAsk();
-        const bad = m[2].match(UNSPEAKABLE);
+        if (!/[\p{L}\p{N}]/u.test(m[2])) throw new Error("nothing is said here. Put the pause at the end of the line above, such as {4}");
+        const bad = silent ? null : m[2].match(UNSPEAKABLE);
         if (bad) problems.push(`line ${n}: write "${[...new Set(bad)].join(" ")}" the way it is spoken`);
-        last = { type: "say", who: m[1], text: m[2], pause: Number(m[3] || 0), n: ++said, board: [] };
+        last = { type: "say", who: m[1], text: m[2], pause: Number(m[3] || 0), n: ++said, board: early.splice(0) };
         from = 0;
         steps.push(last);
       }
     } catch (e) { problems.push(`line ${n}: ${e.message}`); }
   });
   closeAsk();
+  if (early.length && said) problems.push("the last board actions need a spoken line after them");
   for (const s of steps) if (s.type === "ask") { delete s.before; delete s.at; }
   if (!fix) {
     if (!head) problems.unshift('line 1: start with "# Title | One-sentence summary | course=name"');
