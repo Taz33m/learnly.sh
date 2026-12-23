@@ -47,9 +47,15 @@ Learnly is a skill. Your agent writes each session as a text file, and Learnly g
 - **Your answers**, typed or drawn, and a way to reply on the same board
 - **A review schedule** that brings back what you missed
 
-Lessons, recordings and progress stay on your computer. Your agent's provider sees the files and answers you give it. The whiteboard and math code load from the internet.
-
 AI makes mistakes. If a lesson disagrees with your textbook, trust the book.
+
+## What it runs and downloads
+
+Learnly has no server of its own, no account and no tracking.
+
+- **Your work stays with you.** Lessons and recordings are saved in a `learnly` folder where your agent is working. Your answers and progress are saved in `~/.learnly`. Delete them whenever you like. Your agent's provider sees the files and answers you give it.
+- **On your computer**, it opens the player on a private local address that only your computer can reach. To check its drawings, it opens them in your own Chrome, Edge or Brave, out of sight and in a separate empty profile.
+- **From the internet**, the player loads the whiteboard from esm.sh and the math from jsDelivr. The first lesson downloads the voice software from PyPI and the voice model from kokoro-onnx on GitHub. None of them are sent your work.
 
 ## Work on it
 
