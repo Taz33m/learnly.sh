@@ -2,7 +2,7 @@
 import { chromium } from "playwright-core";
 import { execFile } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url)), CLI = join(here, "../skills/learnly/scripts/learnly.mjs"), MP3 = join(here, "../skills/learnly/examples/linking-tables/lesson.audio");
@@ -24,7 +24,7 @@ async function run(name, f) {
   });
   const t = {
     dir, env, cli, pipe, put, p, context, ok: (c, m) => { if (!c) wrong.push(m); },
-    next: async (want) => { for (let k = 0; k < 12; k++) { const e = await cli("wait", "--seconds", "4"); if (e.event === want) return e; if (e.event !== "still watching") throw new Error(`expected "${want}", the tutor got ${JSON.stringify(e).slice(0, 200)}`); } throw new Error(`the tutor never got "${want}"`); },
+    next: async (want, ...file) => { for (let k = 0; k < 12; k++) { const e = await cli("wait", ...file, "--seconds", "4"); if (e.event === want) return e; if (e.event !== "still watching") throw new Error(`expected "${want}", the tutor got ${JSON.stringify(e).slice(0, 200)}`); } throw new Error(`the tutor never got "${want}"`); },
     listen: () => cli("wait", "--seconds", "1"), // so the page knows somebody is there
     history: () => { try { return JSON.parse(readFileSync(join(env.LEARNLY_HOME, "history.json"), "utf8")); } catch { return {}; } },
     begin: async (file) => { const { url } = await cli("open", file); await p.goto(url); await p.click("#cover .btn.main"); return url; },
@@ -37,7 +37,7 @@ async function run(name, f) {
     shot: (n) => shots && p.screenshot({ path: join(shots, `${name.replace(/\W+/g, "-")}-${n}.png`) }),
   };
   const began = Date.now();
-  try { await f(t); } catch (e) { wrong.push(e.message.split("\n").slice(0, 3).join(" ")); await t.shot("FAILED"); }
+  try { await f(t); } catch (e) { wrong.push(e.message.split("\n").slice(0, 3).join(" "), "on screen: " + (await p.evaluate(() => [...document.querySelectorAll("#cover, #ask")].map((x) => x.innerText).join(" | ").replace(/\s+/g, " ").slice(0, 300)).catch(() => "nothing"))); await t.shot("FAILED"); }
   await context.close(); await cli("stop").catch(() => {}); rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   console.log(`${wrong.length ? "FAIL" : "PASS"} ${name} (${Math.round((Date.now() - began) / 1000)} s)${wrong.map((w) => "\n  " + w).join("")}`);
   return !wrong.length;
@@ -120,8 +120,8 @@ test("exam: the tutor vanishes after taking it", async (t) => {
 test("one player, and each tutor hears only its own lesson", async (t) => {
   const a = t.put("a/lesson.txt", '# Econ | One | course=econ\nA: Hi.\n? a type concept=x "Econ question?"\n= Yes.\n'), b = t.put("b/lesson.txt", '# Bio | Two | course=bio\nA: Hi.\nA: Hi again.\n? b type concept=y "Bio question?"\n= Yes.\n');
   const [x, y] = await Promise.all([t.cli("open", a), t.cli("open", b)]); t.ok(x.url.split("?")[0] === y.url.split("?")[0], "two commands started two players");
-  const econ = t.cli("wait", a, "--seconds", "6"), bio = t.cli("wait", b, "--seconds", "6"); await t.p.goto(y.url); await t.p.click("#cover .btn.main"); await t.write("bio answer"); await t.press("Check my answer");
-  const got = await bio; t.ok(got.studentWrote === "bio answer" && got.lesson === "Bio", "the bio tutor did not get it: " + JSON.stringify(got).slice(0, 120)); t.ok((await econ).event === "still watching", "the econ tutor got somebody else's answer");
+  const econ = t.cli("wait", a, "--seconds", "6"), bio = t.next("answer", b); await t.p.goto(y.url); await t.p.click("#cover .btn.main"); await t.write("bio answer"); await t.press("Check my answer");
+  const got = await bio; t.ok(got.studentWrote === "bio answer" && got.lesson === "Bio", "the bio tutor did not get it: " + JSON.stringify(got).slice(0, 120)); t.ok((await econ).event === "still watching" && (await t.cli("wait", a, "--seconds", "1")).event === "still watching", "the econ tutor got somebody else's answer");
   await t.cli("respond", got.id, "--verdict", "right", "--say", "Yes."); await t.sees("Continue"); await t.cli("respond", got.id, "--verdict", "wrong", "--say", "Sorry, no.", "--mistake", "mixed them up"); const h = t.history()["bio/y"]; t.ok(h.log.length === 1 && h.log[0].outcome === "missed" && h.days === 1, "a corrected mark did not correct the record: " + JSON.stringify(h));
   // Recordings belong to the words they were made from, and Safari needs their length
   const audio = join(t.dir, "b/lesson.audio"); mkdirSync(audio); for (const n of ["001", "002"]) cpSync(join(MP3, n + ".mp3"), join(audio, n + ".mp3")); writeFileSync(join(audio, "lines.json"), JSON.stringify({ "001.mp3": ["am_michael", "Hi."], "002.mp3": ["am_michael", "Something older."] }));
@@ -169,7 +169,7 @@ test("exam: a line added on the last page counts", async (t) => {
 });
 test("two tabs: the newest one has the work", async (t) => {
   const url = await t.begin(t.put("x/lesson.txt", EXAM)); await t.sees("Mark the gap"); await t.press("Next"); await t.write("old"); const b = await t.context.newPage(); await b.goto(url); await b.click("#cover .btn.main"); await b.fill("#ask textarea", "new"); await b.waitForTimeout(700);
-  await t.write("old again"); await t.p.waitForFunction(() => document.querySelector("#cover").innerText.includes("open in another tab")); t.ok(!(await t.p.isVisible("#ask")), "the older tab still takes answers"); await b.reload(); await b.click("#cover .btn.main"); t.ok((await b.inputValue("#ask textarea")) === "new", "the older tab wrote over the newer one"); await b.close();
+  await t.p.fill("#ask textarea", "old again", { timeout: 1500 }).catch(() => {}); await t.p.waitForFunction(() => document.querySelector("#cover").innerText.includes("open in another tab")); t.ok(!(await t.p.isVisible("#ask")), "the older tab still takes answers"); await b.reload(); await b.click("#cover .btn.main"); t.ok((await b.inputValue("#ask textarea")) === "new", "the older tab wrote over the newer one"); await b.close();
   await t.p.locator("#cover .btn", { hasText: "Use this tab" }).click(); await t.p.locator("#cover .btn", { hasText: "Keep going" }).click(); await t.write("newest"); await t.p.waitForTimeout(700); await t.p.reload(); await t.p.click("#cover .btn.main"); t.ok((await t.p.inputValue("#ask textarea")) === "newest", "a tab could not take over again");
 });
 test("the player stops while the tutor is looking", async (t) => {
@@ -206,5 +206,6 @@ test("one voice at a time, and one lesson by any path", async (t) => {
   if (process.platform !== "win32") { symlinkSync(join(t.dir, "l"), join(t.dir, "link")); const e = await t.cli("wait", join(t.dir, "link/lesson.txt"), "--seconds", "1"); t.ok(e.event === "still watching", "the same lesson by another path is a different lesson"); } t.ok(/not open/.test(await t.cli("wait", join(t.dir, "l/leson.txt")).then(JSON.stringify, (e) => e.message)), "a mistyped name was not reported");
 });
 
-const wanted = tests.filter(([n]) => !only || n.includes(only)), results = await Promise.all(wanted.map(([n, f]) => run(n, f)));
+const wanted = tests.filter(([n]) => !only || n.includes(only)), results = [], left = [...wanted];
+await Promise.all(Array.from({ length: availableParallelism() * 2 }, async () => { for (let x; (x = left.shift());) results.push(await run(...x)); })); // no more at once than this computer can play
 await browser.close(); process.exit(results.every(Boolean) ? 0 : 1);
