@@ -112,6 +112,12 @@ test("exam with no agent: they mark it themselves", async (t) => {
   await t.begin(t.put("x/lesson.txt", EXAM)); await t.sees("Mark the gap"); await t.press("Next"); await t.write("no"); await t.press("Next"); await t.write("percent"); await t.press("Next"); await t.press("Hand it in"); await t.sees("Mark it yourself");
   await t.p.locator("#ask .marks button").nth(1).click(); await t.sees("a movement along it"); await t.press("I got it"); await t.sees("Percent over percent"); await t.press("Partly"); await t.sees("You gave yourself 1.5 of 3"); await t.shot("self");
 });
+test("exam: working while the last answer is still being saved", async (t) => {
+  await t.p.route("**/answer", async (r) => { await new Promise((x) => setTimeout(x, 1800)); await r.continue(); }); // a slow computer
+  await t.begin(t.put("x/lesson.txt", EXAM)); await t.sees("Mark the gap"); await t.write("this gap"); await t.press("Next"); await t.line([294, 380], [500, 380]); await t.sees("Did demand"); await t.write("no"); await t.press("Next"); await t.write("percent"); await t.sees("Define elasticity"); await t.press("Next"); await t.sees("Ready to hand it in"); t.ok(!(await t.panel()).includes("Still blank"), "an answer went missing: " + (await t.panel())); await t.press("Hand it in");
+  const last = {}; for (let k = 0; k < 12; k++) { const e = await t.cli("wait", "--seconds", "4"); if (e.event === "handed in") break; if (e.event === "answer") last[e.question] = e; }
+  t.ok(last["Did demand increase?"]?.studentWrote === "no" && last["Define elasticity."]?.studentWrote === "percent", "words went to the wrong question: " + JSON.stringify(Object.values(last).map((e) => [e.question, e.studentWrote]))); t.ok(last["Mark the gap."]?.studentDrew?.length, "a line drawn while saving was never sent");
+});
 test("exam: the tutor vanishes after taking it", async (t) => {
   const file = t.put("x/lesson.txt", EXAM); await t.begin(file); await t.sees("Mark the gap"); await t.press("Next"); await t.write("no"); await t.press("Next"); await t.press("Next"); await t.press("Hand it in"); await t.sees("marking your paper"); await t.next("answer"); await t.next("handed in");
   await t.cli("stop"); for (const f of readdirSync(join(t.env.LEARNLY_HOME, "answers")).filter((f) => f.endsWith(".json"))) { const p = join(t.env.LEARNLY_HOME, "answers", f), a = JSON.parse(readFileSync(p, "utf8")); a.at -= 5e7; if (a.taken) a.taken -= 5e7; writeFileSync(p, JSON.stringify(a)); }

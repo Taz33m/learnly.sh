@@ -944,11 +944,11 @@ async function paper() {
     if (!text && !inkHere().length) { delete P.sent[s.id]; return keep(); }
     if (P.sent[s.id]?.now === now) return;
     const { answer } = await api("answer", { id: lesson.id, q: s.id, text, attempt: 1, held: true, replaces: P.sent[s.id]?.answer, ...(await scene()), ink: inkMark() });
-    P.sent[s.id] = { now, answer }; keep();
+    P.sent[s.id] = { now, answer }; keep(); return store(); // again, if they drew while it was being sent
   };
   const asked = (n) => { const [s] = asks[n]; return rich("h2", "", `${n + 1}. ${s.prompt}${s.points ? ` (${s.points} point${s.points > 1 ? "s" : ""})` : ""}`); };
   const sit = (n) => {
-    P.at = n; keep(); const note = el("span", { className: "muted" }), all = (off) => panel.querySelectorAll("button").forEach((b) => { b.disabled = off; });
+    P.at = n; keep(); const note = el("span", { className: "muted" }), all = (off) => panel.querySelectorAll("button, textarea, input").forEach((b) => { b.disabled = off; }); // or what they type next lands in the question they just left
     const go = (to) => async () => { all(true); try { await store(); sit(to); } catch (e) { note.textContent = "That was not saved: " + e.message; all(false); } };
     const nav = chips(n, (to) => go(to)(), (s) => (P.sent[s.id] || P.text[s.id]?.trim() ? "done" : ""));
     if (n >= asks.length) {
