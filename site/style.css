@@ -31,8 +31,10 @@ h3 { font-size: 20px; font-weight: 520; letter-spacing: -.02em; line-height: 1.2
 .rough { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .rough path { fill: var(--pale); stroke: var(--t3); stroke-width: 1.6; vector-effect: non-scaling-stroke; } .rough path + path { fill: none; }
 .prompt code { position: relative; font: 500 17px/1.35 "Hanken Grotesk", sans-serif; color: var(--ink); overflow-wrap: anywhere; } .prompt .btn { position: relative; min-height: 44px; min-width: 148px; }
 .works { margin-top: 14px; font-size: 14px; } .works span { display: inline-block; margin-left: 5px; padding: 3px 9px; background: #f4eff1; border-radius: 3px; color: var(--ink); }
-.ink path { stroke-dasharray: 1200; animation: ink .7s var(--d) cubic-bezier(.3, .7, .3, 1) backwards; }
-@keyframes ink { from { stroke-dashoffset: 1200; opacity: 0; } 1% { opacity: 1; } }
+/* Four still pictures that slide in: redrawing the strokes on every frame stutters in Safari */
+.art svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: ink 1s cubic-bezier(.2, .7, .2, 1) backwards; will-change: transform; }
+.art svg:nth-child(2) { animation-delay: .12s; } .art svg:nth-child(3) { animation-delay: .24s; } .art svg:nth-child(4) { animation-delay: .36s; }
+@keyframes ink { from { transform: rotate(-5.1deg) translateX(120%) rotate(5.1deg); } }
 
 .feature { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(32px, 5vw, 76px); align-items: center; padding-block: clamp(80px, 10vw, 150px) clamp(56px, 6vw, 88px); }
 .feature .lede { margin-top: 22px; } dl { margin-top: 30px; border-top: 1px solid var(--line); font-size: 16px; } dl div { display: grid; grid-template-columns: 92px 1fr; padding: 10px 0; border-bottom: 1px solid var(--line); } dd { color: var(--ink); }
@@ -72,4 +74,4 @@ footer { background: #f6f2f4; } .foot { display: grid; grid-template-columns: 2f
   .duo { display: none; } .foot { grid-template-columns: 1fr 1fr; } .again { grid-column: 1 / -1; justify-self: stretch; }
 }
 @media (max-width: 560px) { .prompt { display: grid; padding: 18px 16px; } .prompt code { font-size: 14.5px; letter-spacing: -.02em; } .strip { grid-template-columns: 1fr; row-gap: 34px; } .strip > div { padding: 0 !important; border: 0; } .icon { width: 48px; margin-bottom: 14px; } .strip p { margin-top: 6px; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ink path { animation: none; } summary svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .art svg { animation: none; } summary svg { transition: none; } }
