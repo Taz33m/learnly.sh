@@ -1,0 +1,10 @@
+{
+  "name": "learnly",
+  "displayName": "Learnly",
+  "description": "An AI tutor for your actual class. Give it a syllabus or textbook: two hosts teach on a live whiteboard, stop to make you answer, and mark your own drawings. Lessons, reviews and practice exams.",
+  "author": { "name": "Taz33m", "url": "https://github.com/Taz33m" },
+  "homepage": "https://taz33m.github.io/learnly.sh/",
+  "repository": "https://github.com/Taz33m/learnly.sh",
+  "license": "MIT",
+  "keywords": ["ai-tutor", "learning", "study", "students", "exam-prep", "spaced-repetition", "whiteboard", "syllabus"]
+}

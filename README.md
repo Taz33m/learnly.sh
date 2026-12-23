@@ -1,10 +1,10 @@
 <p align="center"><img src="site/img/logo.svg" width="360" alt="Learnly"></p>
 
-**Learn anything.** Give your AI agent a syllabus or a textbook, and it teaches you. Two hosts talk you through it on a live whiteboard, stop to make you answer, look at what you wrote or drew, and help you fix what you missed.
+**Learnly (learnly.sh) is a free, open-source AI tutor skill for Claude Code and Codex.** Give your agent a syllabus or a textbook, and it teaches you. Two hosts talk you through it on a live whiteboard, stop to make you answer, look at what you wrote or drew, and help you fix what you missed.
 
 [**Play the example lesson**](https://taz33m.github.io/learnly.sh/demo/) in your browser, or see [the website](https://taz33m.github.io/learnly.sh/).
 
-[![A lesson in progress](site/img/player.webp)](https://taz33m.github.io/learnly.sh/demo/)
+[![A student marks the wrong gap on a graph. Adam circles the mistake on the student's own line, and the student fixes it.](site/img/loop.webp)](https://taz33m.github.io/learnly.sh/#lesson)
 
 ## Set up
 
@@ -14,7 +14,14 @@ Paste this to your agent:
 set up https://taz33m.github.io/learnly.sh/setup.md
 ```
 
-Or do it yourself: copy `skills/learnly` into `~/.claude/skills/` for Claude Code or `~/.agents/skills/` for Codex. You need [Node](https://nodejs.org) 20 or later and [uv](https://docs.astral.sh/uv/), on Mac, Windows or Linux. Then ask:
+Or install it yourself, either way:
+
+```bash
+npx skills add Taz33m/learnly.sh                 # Claude Code, Codex and other agents
+claude plugin marketplace add Taz33m/learnly.sh && claude plugin install learnly@learnly-sh
+```
+
+You need [Node](https://nodejs.org) 20 or later and [uv](https://docs.astral.sh/uv/), on Mac, Windows or Linux. Then ask:
 
 > Here's my syllabus. Teach me what's due this week.
 

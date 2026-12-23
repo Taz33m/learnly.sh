@@ -1,0 +1,6 @@
+{
+  "name": "learnly-sh",
+  "description": "Learnly, an AI tutor for your actual class",
+  "owner": { "name": "Taz33m" },
+  "plugins": [{ "name": "learnly", "source": "./", "description": "An AI tutor that teaches your class on a live whiteboard, then makes you answer" }]
+}
