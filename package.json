@@ -7,9 +7,12 @@
     "smoke": "node tests/smoke.mjs && node tests/modes.mjs",
     "site": "node site/build.mjs",
     "demo": "node tests/demo.mjs",
-    "check": "npm test && npm run site && npm run smoke && npm run demo"
+    "test:install": "node tests/install.mjs",
+    "check": "npm test && npm run test:install && npm run smoke && npm run demo"
   },
   "devDependencies": {
-    "playwright-core": "^1.50.0"
+    "fflate": "0.8.4",
+    "playwright-core": "^1.50.0",
+    "skills": "1.13.1"
   }
 }

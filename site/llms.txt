@@ -5,6 +5,7 @@
 ## Start
 
 - [Try the drawing question](https://taz33m.github.io/learnly.sh/demo/#draw) — self-check with a reference answer, no installation.
+- [Installable skill index](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/index.json) — `whiteboard-tutor`, relative ZIP URL and SHA-256. Resolve the ZIP against the index URL.
 - [Agent setup](https://taz33m.github.io/learnly.sh/setup.md) — project installation and two offline checks.
 - [Synthetic handoff](https://taz33m.github.io/learnly.sh/handoff.example.json) — expected output for a student who needed a hint.
 - [Skill instructions](https://raw.githubusercontent.com/Taz33m/learnly.sh/main/skills/learnly/SKILL.md) — lessons, spaced review, practice exams, drawing and local progress.
@@ -12,6 +13,7 @@
 
 ## Evaluation
 
+- [Installation test](https://github.com/Taz33m/learnly.sh/blob/main/benchmarks/installation.md) — rejected download, file comparison, offline checks and browser playback.
 - [Discovery and selection](https://github.com/Taz33m/learnly.sh/blob/main/benchmarks/selection.md) — tasks, alternative skills, negative controls and limitations.
 - [Example lesson source](https://raw.githubusercontent.com/Taz33m/learnly.sh/main/skills/learnly/examples/linking-tables/lesson.txt) — includes the answer key.
 

@@ -5,10 +5,11 @@ import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, basename } from "node:path";
-import { fileURLToPath } from "node:url";
-import { parse } from "../skills/learnly/scripts/format.mjs";
-const here = dirname(fileURLToPath(import.meta.url)), CLI = join(here, "../skills/learnly/scripts/learnly.mjs");
-const lessons = process.argv.slice(2).length ? process.argv.slice(2) : [join(here, "../skills/learnly/examples/linking-tables/lesson.txt")];
+import { fileURLToPath, pathToFileURL } from "node:url";
+const skill = process.env.LEARNLY_SKILL_DIR || fileURLToPath(new URL("../skills/learnly/", import.meta.url));
+const { parse } = await import(pathToFileURL(join(skill, "scripts/format.mjs")));
+const CLI = join(skill, "scripts/learnly.mjs");
+const lessons = process.argv.slice(2).length ? process.argv.slice(2) : [join(skill, "examples/linking-tables/lesson.txt")];
 
 async function play(file) {
   const env = { ...process.env, LEARNLY_HOME: mkdtempSync(join(tmpdir(), "learnly-smoke-")), LEARNLY_NO_BROWSER: "1" }, wrong = [], ok = (c, m) => { if (!c) wrong.push(m); };

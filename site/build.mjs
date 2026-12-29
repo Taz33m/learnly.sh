@@ -1,24 +1,34 @@
 // Builds the website into _site: this folder, plus the example lesson in the real player. node site/build.mjs
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { example as handoffExample } from "../skills/learnly/scripts/handoff.mjs";
 import { parse } from "../skills/learnly/scripts/format.mjs";
+import { bundle } from "./bundle.mjs";
 
 const site = dirname(fileURLToPath(import.meta.url)), skill = join(site, "../skills/learnly"), out = join(site, "../_site"), demo = join(out, "demo");
 const example = join(skill, "examples/linking-tables");
 rmSync(out, { recursive: true, force: true });
-cpSync(site, out, { recursive: true, filter: (f) => !f.endsWith("build.mjs") });
+cpSync(site, out, { recursive: true, filter: (f) => !basename(f).startsWith(".") && !f.endsWith(".mjs") });
 mkdirSync(join(demo, "audio"), { recursive: true });
 
 const { lesson, problems } = parse(readFileSync(join(example, "lesson.txt"), "utf8"));
 if (problems.length) throw new Error(problems.join("\n"));
-for (const f of readdirSync(join(example, "lesson.audio")).filter((f) => f.endsWith(".mp3"))) cpSync(join(example, "lesson.audio", f), join(demo, "audio", f));
+const recordings = new Map();
+const lines = lesson.steps.filter(s => s.type !== "ask").map(s => s.n);
+recordings.set("lesson", lines);
+for (const n of lines) {
+  const f = String(n).padStart(3, "0") + ".mp3";
+  cpSync(join(example, "lesson.audio", f), join(demo, "audio", f));
+}
 cpSync(join(skill, "scripts/format.mjs"), join(demo, "format.mjs"));
 /** A prepared hint or answer, with its recordings. */
 const fix = (ask, kind) => {
   const from = join(example, "fixes", `${ask.id}-${kind}`), ids = [...ask.ids, ...ask.refBoard.map((c) => c.id).filter(Boolean)];
-  return parse(readFileSync(from + ".txt", "utf8"), { fix: true, ids, graphs: ask.graphs }).lesson.steps.map((s) => {
+  const result = parse(readFileSync(from + ".txt", "utf8"), { fix: true, ids, graphs: ask.graphs });
+  if (result.problems.length) throw new Error(result.problems.join("\n"));
+  recordings.set(`fixes/${ask.id}-${kind}`, result.lesson.steps.map(s => s.n));
+  return result.lesson.steps.map((s) => {
     const name = String(s.n).padStart(3, "0") + ".mp3", as = `audio/${ask.id}-${kind}-${name}`;
     cpSync(join(from + ".audio", name), join(demo, as));
     return { ...s, audio: as };
@@ -53,4 +63,5 @@ const script = `<script defer src="../demo-next.js"></script>
 const page = readFileSync(join(skill, "player/index.html"), "utf8");
 writeFileSync(join(demo, "index.html"), page.replace("<title>Learnly</title>", "<title>Example lesson | Learnly</title>").replace('<script type="importmap">', () => script + '<script type="importmap">'));
 writeFileSync(join(out, "handoff.example.json"), JSON.stringify(handoffExample(), null, 2) + "\n");
+bundle(skill, out, recordings);
 console.log("Built _site");

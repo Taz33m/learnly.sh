@@ -1,22 +1,18 @@
 // Exercise the published static player with no tutor or server API.
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
-const root = mkdtempSync(join(tmpdir(), "learnly-demo-"));
+const root = fileURLToPath(new URL("../_site/", import.meta.url));
 const origin = process.env.LEARNLY_SITE || "http://127.0.0.1/learnly.sh/";
 let browser;
 try {
-  for (const part of ["site", "skills"]) cpSync(new URL("../" + part, import.meta.url), join(root, part), { recursive: true });
-  await import(pathToFileURL(join(root, "site/build.mjs")));
+  if (!process.env.LEARNLY_SITE) await import("../site/build.mjs");
   browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
   await Promise.all([play(false), play(true), retry(), homepage()]);
 } finally {
   await browser?.close();
-  rmSync(root, { recursive: true, force: true });
 }
 
 async function visit(mobile) {
@@ -27,7 +23,7 @@ async function visit(mobile) {
   page.setDefaultTimeout(45000);
   if (!process.env.LEARNLY_SITE) await page.route(origin + "**", route => {
     const file = route.request().url().slice(origin.length).split("#")[0];
-    return route.fulfill({ path: join(root, "_site", !file || file.endsWith("/") ? file + "index.html" : file) });
+    return route.fulfill({ path: join(root, !file || file.endsWith("/") ? file + "index.html" : file) });
   });
   return page;
 }
@@ -133,6 +129,14 @@ async function homepage() {
   await page.goto(origin);
   for (const width of [1366, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
+    await page.getByRole("button", { name: "Terminal", exact: true }).click();
+    const cmd = "npx skills@1.13.1 add https://taz33m.github.io/learnly.sh/ -a codex claude-code";
+    assert.equal(await page.locator(".pitch code").innerText(), cmd);
+    await page.getByRole("button", { name: "Copy command" }).click();
+    assert.equal(await page.evaluate(() => window.copied), cmd);
+    assert.equal(await page.locator("#terminal-help [download]").getAttribute("href"), ".well-known/agent-skills/whiteboard-tutor.zip");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.locator("#agent").click();
     await page.locator('[data-range="0"]').click();
     assert.match(await page.locator(".response").innerText(), /supply run out/);
     await page.locator('[data-range="2"]').click();

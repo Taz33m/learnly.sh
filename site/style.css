@@ -26,7 +26,16 @@ h3 { font-size: 20px; font-weight: 520; letter-spacing: -.02em; line-height: 1.2
 .hero .logo { width: min(500px, 100%); margin: 0 0 26px -2px; }
 .hero h1 { max-width: 13.5em; } .hero .lede { margin-top: 20px; max-width: 31em; }
 .facts { display: inline-flex; margin-top: 26px; border: 1px solid var(--line); border-radius: 99px; font-size: 14px; line-height: 1; } .facts span { padding: 10px 14px; } .facts span + span { border-left: 1px solid var(--line); }
-.label { margin-top: 38px; font-size: 15px; color: var(--ink); }
+.method { display: flex; gap: 22px; margin-top: 28px; scroll-margin-top: 24px; }
+.method button { background: none; color: var(--soft); font: 520 15px "Hanken Grotesk", sans-serif; padding: 9px 0 6px; min-height: 40px; cursor: pointer; border: none; border-bottom: 2px solid transparent; }
+.method button[aria-pressed="true"], .method button:hover { color: var(--deep); border-color: currentColor; }
+.method:has(#terminal[aria-pressed="true"]) + .prompt code { font: 14px/1.55 var(--mono); }
+#agent-help { display: flex; flex-wrap: wrap; gap: 9px 22px; }
+#terminal-help a { white-space: nowrap; }
+@media (max-width: 360px) {
+  .hero .prompt { padding-inline: 12px; }
+  .hero .prompt code, .method:has(#terminal[aria-pressed="true"]) + .prompt code { font-size: 13px; }
+}
 .prompt { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; padding: 16px 16px 16px 22px; }
 .rough { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .rough path { fill: var(--pale); stroke: var(--t3); stroke-width: 1.6; vector-effect: non-scaling-stroke; } .rough path + path { fill: none; }
 .prompt code { position: relative; font: 500 17px/1.35 "Hanken Grotesk", sans-serif; color: var(--ink); overflow-wrap: anywhere; } .prompt .btn { position: relative; min-height: 44px; min-width: 148px; }
@@ -104,7 +113,7 @@ footer { background: #f6f2f4; } .foot { display: grid; grid-template-columns: 2f
   .hero > .wrap { gap: 40px; }
   .hero .facts { margin-top: 18px; font-size: 12.5px; }
   .facts span { padding: 9px; }
-  .label { margin-top: 24px; }
+  .method { margin-top: 16px; }
   .art { bottom: -36px; height: 375px; }
   .exercise { padding: 18px; }
   .gaps { gap: 6px; }

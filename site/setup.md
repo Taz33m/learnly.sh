@@ -10,13 +10,21 @@
 
 Use a study folder the student chooses. Check for an existing Learnly or whiteboard-tutor skill first and reuse it. Preserve local edits. If the student asked only for an evaluation, inspect the source and run the checks from a temporary checkout. Do not install anything for that case.
 
-The two checks need Node 20 or newer. From the study folder, install the [public skill](https://github.com/Taz33m/learnly.sh/tree/main/skills/learnly) with the skills CLI. It fetches the repository and records the source in a project lockfile.
+With Node 22.20 or newer, run this from the study folder. The [skills CLI](https://github.com/vercel-labs/skills/tree/v1.13.1) finds `whiteboard-tutor` in the [site index](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/index.json), checks the ZIP against its SHA-256 digest and writes a project lockfile. Append `--list` to inspect the listing without installing.
+
+```sh
+npx skills@1.13.1 add https://taz33m.github.io/learnly.sh/ -a codex claude-code
+```
+
+Choose just one agent if preferred. Keep the original name if it is already installed. Do not create duplicate copies. Read the installed SKILL.md before teaching. If the agent does not see the new skill, open a fresh session in the study folder.
+
+If you need a Git commit in the lockfile, use this source instead. It installs the same tutor under the same local name.
 
 ```sh
 npx skills@1.13.1 add Taz33m/learnly.sh --skill learnly --rename whiteboard-tutor -a codex claude-code
 ```
 
-Choose just one agent if preferred. Keep the original name if it is already installed. Do not create duplicate copies. Read the installed SKILL.md before teaching. If the agent does not see the new skill, open a fresh session in the study folder.
+For a manual install with Node 20 or later, download the [ZIP](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/whiteboard-tutor.zip) and compare its SHA-256 with the index. Extract into an empty `.agents/skills/whiteboard-tutor/` for Codex or `.claude/skills/whiteboard-tutor/` for Claude Code. The archive has `SKILL.md` at its root. The digest detects download errors. Review the source before running it.
 
 ## Check the installation
 
@@ -27,10 +35,10 @@ node scripts/learnly.mjs check examples/linking-tables/lesson.txt
 node scripts/learnly.mjs handoff --example
 ```
 
-1. Expect `ok` true, two questions, four fixes, 19 recorded lesson lines and six recorded feedback lines.
+1. Expect `ok` true, no warnings, two questions, four fixes, 19 recorded lesson lines and six recorded feedback lines.
 2. Expect [this synthetic result](https://taz33m.github.io/learnly.sh/handoff.example.json). One topic needed a hint. Review `many-to-many` on January 3 in the example. The next scheduled topic comes back January 5.
 
-Stop and report an error or a mismatch. A valid lesson file confirms structure. The check does not grade the lesson's subject matter.
+Stop and report an error or a mismatch. A lesson can be structurally valid with incomplete audio. If the counts are short, name the missing or damaged recordings when known. Keep the original folder intact if it contains local work. Verify a fresh copy separately. The offline check reads MP3 headers. It cannot guarantee playback or grade the lesson's subject matter.
 
 ## Start with the student
 

@@ -26,13 +26,15 @@ Then give it one piece of course material and a task.
 
 ### Install it yourself
 
-Use Node 20 or newer. From the study folder, install once for your agent or both.
+With Node 22.20 or newer, run this in your study folder. Keep one or both agent names. Append `--list` to preview the skill without installing it.
 
 ```sh
-npx skills@1.13.1 add Taz33m/learnly.sh --skill learnly --rename whiteboard-tutor -a codex claude-code
+npx skills@1.13.1 add https://taz33m.github.io/learnly.sh/ -a codex claude-code
 ```
 
-The public package is still [learnly](skills/learnly/SKILL.md). The local name `whiteboard-tutor` helps an agent recognize the task when it sees only skill names. If you already have Learnly, keep one copy. [See the selection experiment](benchmarks/selection.md).
+The [site index](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/index.json) points to a [ZIP](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/whiteboard-tutor.zip) with the player, the example and all 25 recordings. The installer checks its digest and records it in your project. [Install from GitHub or by hand](site/setup.md#install-in-one-project) if you prefer a Git commit in your lockfile or already use Node 20.
+
+The local name `whiteboard-tutor` helps an agent recognize the task when it sees only skill names. The source skill remains [learnly](skills/learnly/SKILL.md). Keep one copy if you already have it. [See the selection experiment](benchmarks/selection.md).
 
 <details>
 <summary>Claude Code plugin alternative</summary>
@@ -53,7 +55,7 @@ node scripts/learnly.mjs check examples/linking-tables/lesson.txt
 node scripts/learnly.mjs handoff --example
 ```
 
-The first command checks two questions and four prepared hints and answers. The second uses a [synthetic course record](https://taz33m.github.io/learnly.sh/handoff.example.json). Both run offline with Node alone.
+Look for two questions, four prepared hints and answers, no warnings and all recordings (19 lesson lines and six feedback lines). A damaged MP3 can trigger a warning even when the text is valid. The second uses a [synthetic course record](https://taz33m.github.io/learnly.sh/handoff.example.json). Both run offline with Node alone.
 
 | Concept | Last attempt | What comes next |
 | --- | --- | --- |
@@ -75,14 +77,14 @@ The summary includes course and concept labels. Check them before sharing. The s
 
 ## Develop and verify
 
-With Node 22, uv and Chrome installed, run these from the repository root.
+With Node 22.20 or later, Git, uv and Chrome installed, run these from the repository root.
 
 ```sh
 npm ci
 npm run check
 ```
 
-The suite builds the site, checks the lesson format, tests review history and runs student and tutor sessions in headless Chrome. [The grading regressions](tests/memory.test.mjs) include an exam where a stale hand-in reported zero points while the student saw five out of six. [The demo checks](tests/demo.mjs) exercise touch drawing, hint use, recording playback, retry and the next-lesson prompt.
+The suite builds the site, [installs the packaged tutor](benchmarks/installation.md) into a temporary project, tests review history and runs student and tutor sessions in headless Chrome. [The grading regressions](tests/memory.test.mjs) include an exam where a stale hand-in reported zero points while the student saw five out of six. [The demo checks](tests/demo.mjs) exercise touch drawing, hint use, recording playback, retry and the next-lesson prompt.
 
 [Skill authoring guide](skills/learnly/SKILL.md) · [Example source](skills/learnly/examples/linking-tables/lesson.txt) · [Discovery benchmarks](benchmarks/discovery.md) · [Report a bug](https://github.com/Taz33m/learnly.sh/issues)
 
