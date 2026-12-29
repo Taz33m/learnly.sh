@@ -76,7 +76,12 @@ async function play(mobile) {
   await ask.getByText(/Draw something first/).waitFor();
   await button("Give me a hint").click();
   await button("Show me").waitFor();
-  if (mobile) await ask.getByText(/One class holds how many students/).waitFor();
+  if (mobile) {
+    // No line has been drawn. A prepared hint cannot assume we connected anything.
+    await ask.getByText(/Start with one student/).waitFor();
+    await ask.getByText(/One class holds how many students/).waitFor();
+    assert.doesNotMatch(await ask.innerText(), /you connected/i);
+  }
   await shoot("hint");
   // Submit drawing alone. This cannot advance if Excalidraw loses the stroke.
   const b = await page.locator("#board").boundingBox();

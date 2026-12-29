@@ -68,6 +68,26 @@ The second snapshot predates the README change. All four newly matched phrases w
 
 [Which skill did agents choose once installed?](selection.md)
 
+## Two independent requests after the README changed
+
+Two fresh agents received different tasks and search tools, with no product or account name. They read public documentation. Neither installed a product. This checks whether Learnly can make a shortlist in those two cases. It cannot compare search engines or estimate adoption.
+
+- **GitHub search.** The student wanted a timed practice exam from course notes, feedback on a graph and a retest. The agent chose Learnly ahead of [Study Guide](https://github.com/rzhang569/study-guide) and [Study Companion Skills](https://github.com/weifengsiew/study-companion-skills). The decisive search was [codex skill exam graph](https://github.com/search?q=codex+skill+exam+graph&type=repositories).
+- **Web search.** The student wanted spoken guidance on a diagram from slides, with feedback on their own sketch. The agent chose [Claude Study Agent](https://github.com/dymchenkko/claude-study-agent) and also surfaced [Excalidraw Whiteboard Skill](https://github.com/jimjeffers/excalidraw-whiteboard-skill) and [System Design Coach](https://github.com/kb019/system-design-coach). It missed Learnly. Two searches returned usable results and one failed to display.
+
+The miss prompted a second metadata change at [3c8cccd](https://github.com/Taz33m/learnly.sh/tree/3c8cccd). We named slides, diagrams and sketch feedback explicitly, then tested these public GitHub queries with the same parameters as the baseline. Positions are one-based.
+
+| Search | Before | After |
+| --- | ---: | ---: |
+| claude code tutor slides | absent | 17 of 17 |
+| claude code tutor diagram | absent | 10 of 10 |
+| tutor sketch feedback | absent | 3 of 4 |
+| codex skill exam graph | 1 of 1 | 1 of 1 |
+| ai tutor skill whiteboard | 3 of 3 | 3 of 3 |
+| study skill timed exam | 16 of 65 | 17 of 65 |
+
+Two new matches were last in their respective results. That leaves a visibility problem. Repeating the original eight searches now returned 8/8 owner matches in both metadata and README, with 1/8 public appearances in the first 100 and 0/8 in the directory. The web search needs a fresh trial after indexing.
+
 ## Repeat the discovery check
 
 From the repository root, use Node 20+ and an authenticated GitHub CLI. The script makes 26 public repository searches, reads public metadata and checks skills.sh. It prints only selected public fields. A null position means the target was absent from the checked results. The web searches above are manual.
