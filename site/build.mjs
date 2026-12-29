@@ -2,6 +2,7 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { example as handoffExample } from "../skills/learnly/scripts/handoff.mjs";
 import { parse } from "../skills/learnly/scripts/format.mjs";
 
 const site = dirname(fileURLToPath(import.meta.url)), skill = join(site, "../skills/learnly"), out = join(site, "../_site"), demo = join(out, "demo");
@@ -27,16 +28,22 @@ const answers = Object.fromEntries(lesson.steps.filter((s) => s.type === "ask").
 const steps = lesson.steps.map((s) => (s.type === "ask" ? { type: "ask", id: s.id, kind: s.kind, prompt: s.prompt } : { ...s, audio: `audio/${String(s.n).padStart(3, "0")}.mp3` }));
 
 // With no agent here, the player lets visitors compare their answer themselves.
-const script = `<script>
+const script = `<script defer src="../demo-next.js"></script>
+<script>
 {
-  const lesson = ${JSON.stringify({ id: "demo", title: lesson.title, summary: lesson.summary, course: "Example lesson", ending: "In your own lessons, your agent looks at each answer, shows you what you missed, and brings it back another day.", steps, images: {} }).replaceAll("<", "\\u003c")};
+  const lesson = ${JSON.stringify({ id: "demo", title: lesson.title, summary: lesson.summary, course: "Example lesson", steps, images: {} }).replaceAll("<", "\\u003c")};
   const answers = ${JSON.stringify(answers).replaceAll("<", "\\u003c")};
+  const assisted = new Set();
   window.learnlyDemo = async (path, body) => {
     if (path.startsWith("lesson")) return lesson;
-    if (path === "answer") return { answer: body.q, agent: false, prepared: body.hint ? answers[body.q].hint : [] };
+    if (path === "answer") {
+      if (body.hints || body.sure === "guess") assisted.add(body.q);
+      else assisted.delete(body.q);
+      return { answer: body.q, agent: false, prepared: body.hint ? answers[body.q].hint : [] };
+    }
     if (path === "show") return answers[body.q];
     if (path === "reveal") return answers[body.answer];
-    if (path === "self") return { outcome: { right: "right", partly: "shaky" }[body.got] || "missed" };
+    if (path === "self") return { outcome: { right: assisted.has(body.answer) ? "shaky" : "right", partly: "shaky" }[body.got] || "missed" };
     return {};
   };
   addEventListener("DOMContentLoaded", () => { const home = document.getElementById("home"); home.href = "../"; home.textContent = "Back to Learnly"; });
@@ -45,4 +52,5 @@ const script = `<script>
 `;
 const page = readFileSync(join(skill, "player/index.html"), "utf8");
 writeFileSync(join(demo, "index.html"), page.replace("<title>Learnly</title>", "<title>Example lesson | Learnly</title>").replace('<script type="importmap">', () => script + '<script type="importmap">'));
+writeFileSync(join(out, "handoff.example.json"), JSON.stringify(handoffExample(), null, 2) + "\n");
 console.log("Built _site");

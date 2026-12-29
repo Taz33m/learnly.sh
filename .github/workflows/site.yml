@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
   test:
     strategy:
@@ -14,9 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: astral-sh/setup-uv@v6
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run smoke
+      - run: npm run demo
+        if: runner.os == 'Linux'
       - name: Record a line in both voices
         run: |
           node -e "fs.mkdirSync('_voice'); fs.writeFileSync('_voice/lesson.txt', 'A: Ready to start?\nM: Ready.\n')"
@@ -30,6 +34,8 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: node site/build.mjs
       - uses: actions/upload-pages-artifact@v3
       - id: deploy
