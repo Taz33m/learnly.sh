@@ -22,7 +22,7 @@ const load = (name, empty) => { try { return JSON.parse(readFileSync(join(HOME, 
 const save = (name, data) => {
   mkdirSync(HOME, { recursive: true });
   const tmp = join(HOME, `.${name.replace("/", "-")}.tmp`);
-  writeFileSync(tmp, JSON.stringify(data, null, 1));
+  writeFileSync(tmp, JSON.stringify(data, null, 1), { mode: 0o600 });
   renameSync(tmp, join(HOME, name));
 };
 const files = (dir) => { try { return readdirSync(dir); } catch { return []; } };
@@ -146,7 +146,10 @@ function dueList(course, all) {
 }
 
 function serve() {
-  const old = load("address.json", {}), token = old.token || randomBytes(12).toString("hex"); // the same address every time, so bookmarks work
+  // Retire addresses printed by older CLIs. Subsequent restarts keep local bookmarks working.
+  const saved = load("address.json", {});
+  const old = saved.version === 2 ? saved : {};
+  const token = old.token || randomBytes(24).toString("hex");
   const answers = new Map(), looks = new Map(), queue = [], waiters = new Set(), lastWait = {}, lastPage = {}; // by lesson; "" is any lesson
   let lastSeen = Date.now();
   const busy = (lesson) => [...answers.values()].some((a) => a.lesson === lesson && a.taken && !a.reply && !a.revealed && Date.now() - a.taken < 180000);
@@ -405,7 +408,7 @@ function serve() {
       send(200, "application/json", JSON.stringify(await handler(args, req)));
     } catch (e) { send(400, "application/json", JSON.stringify({ error: e.message })); }
   });
-  const running = () => { const url = `http://127.0.0.1:${server.address().port}/${token}/`; if (!old.port) save("address.json", { port: server.address().port, token }); save("server.json", { url, pid: process.pid }); };
+  const running = () => { const url = `http://127.0.0.1:${server.address().port}/${token}/`; if (!old.port) save("address.json", { version: 2, port: server.address().port, token }); save("server.json", { url, pid: process.pid }); };
   let tries = 0;
   server.on("error", async () => { // our usual port is taken: by another copy of us, by one that is just closing, or by something else
     const url = `http://127.0.0.1:${old.port}/${token}/`, twin = await fetch(url + "ping").then((r) => r.json()).catch(() => null);
@@ -460,10 +463,15 @@ async function look(file, then, on) {
   await ensureServer();
   const { id } = on ? await call("preview", { answer: on, fix: file }) : await call("open", { file, looking: true, then }), url = `${load("server.json").url}?lesson=${id}&look=1${on ? `&on=${on}` : ""}`, browser = findBrowser();
   await call(`looked?id=${id}&fresh=1`);
-  if (!browser) return { next: "No Chrome, Edge, Brave or Chromium found. Open this page in any browser, then run look again.", url };
+  if (!browser) return { next: "Preview unavailable. Configure a local Chromium browser and run look again." };
   const profile = mkdtempSync(join(tmpdir(), "learnly-look-"));
   const p = spawn(browser, ["--headless=new", "--mute-audio", "--no-first-run", "--window-size=1400,900", `--user-data-dir=${profile}`, url], { stdio: "ignore" });
   try {
+    // A raw spawn error includes the full command line, including the private address.
+    await new Promise((resolve, reject) => {
+      p.once("spawn", resolve);
+      p.once("error", () => reject(new Error("Preview unavailable. Check the local Chromium executable.")));
+    });
     for (let t = 0; t < 3; t++) { const r = await call(`looked?id=${id}`); if (!r.waiting) return r; }
     throw new Error("The boards could not be drawn. The whiteboard needs an internet connection.");
   } finally { const gone = new Promise((r) => p.once("exit", r)); p.kill(); await Promise.race([gone, new Promise((r) => setTimeout(r, 2000))]); try { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch {} }
@@ -509,7 +517,8 @@ async function main() {
     if (o.later) return out({ ready: true, note: "It is at the top of their home page. Nothing else to do." });
     const url = load("server.json").url + (id ? `?lesson=${id}` : "");
     showInBrowser(url);
-    return out({ url, next: id ? `node "${fileURLToPath(import.meta.url)}" wait "${resolve(o._[0])}"` : undefined });
+    // The address authorizes the player API. Only the local browser should receive it.
+    return out({ lesson: id, browser: process.env.LEARNLY_NO_BROWSER ? "disabled" : "requested", next: id ? `node "${fileURLToPath(import.meta.url)}" wait "${resolve(o._[0])}"` : undefined });
   }
   const wait = (id) => call(`wait?seconds=${o.seconds || 45}${id ? `&id=${id}` : ""}`);
   if (cmd === "wait") {

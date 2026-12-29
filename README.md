@@ -24,6 +24,18 @@ Then give it one piece of course material and a task.
 | “Quiz me on what I missed last time. I have ten minutes.” | Spaced review brings back due concepts in new situations. |
 | “Make a timed mock exam from these notes. Include a graph I have to draw.” | You work in silence. After hand-in, your agent marks your graph and gives you a new problem to retest a weak concept. |
 
+### How grading works on a drawing
+
+[![A student shades the correct tail but starts at 78. The tutor circles the extra area between 78 and 86 and awards two of four points.](site/img/exam.webp)](site/img/exam.webp)
+
+The student picked the right tail. They started shading one standard deviation above the mean. The question asked for two. Seeing **where the shading starts** tells the tutor which part to retest.
+
+Try this with your own course material in Claude Code or Codex.
+
+> I have a midterm on Friday. Make a timed practice exam from my notes. Include two diagrams I have to draw. Keep the grading rubric hidden until I hand it in. Then give me a new question on each of my weak spots.
+
+Learnly uses your agent for grading. Check disputed marks against the course rubric, especially on handwritten labels. Mock exams are for practice.
+
 ### Install it yourself
 
 With Node 22.20 or newer, run this in your study folder. Keep one or both agent names. Append `--list` to preview the skill without installing it.
@@ -73,7 +85,7 @@ The summary includes course and concept labels. Check them before sharing. The s
 ## What runs on your computer
 
 - **Lessons and privacy.** Your agent writes lessons and recordings under `learnly/` in your study folder. The local player stores answers and progress under `~/.learnly`. Keep these folders out of public repositories. Your agent provider can see the material you share with it.
-- **Playback.** The local player uses a loopback server. It loads Excalidraw from esm.sh and MathJax from jsDelivr. Board previews use Chrome, Edge or Brave with a temporary profile.
+- **Playback.** The local player uses a loopback server. The `open` command starts the browser directly and returns a lesson ID and wait command. Keep the address in the browser. If you bookmarked an earlier release, reopen the lesson once to replace the old link. Run `node scripts/learnly.mjs stop` from the skill folder to close the server. It loads Excalidraw from esm.sh and MathJax from jsDelivr. Board previews use Chrome, Edge or Brave with a temporary profile.
 - **Voice.** The recorded example works without generating narration. New spoken lessons use [uv](https://docs.astral.sh/uv/), Python packages and a one-time voice model download of about 340 MB. Silent exams need no recording.
 - **Limits.** Learnly is free and open source. Your agent may charge for usage. An AI tutor can misread handwriting or get an answer wrong. Check disputed marks against the course material.
 

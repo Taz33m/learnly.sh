@@ -1,3 +1,4 @@
+import { playerAddress } from "./private-player.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -23,7 +24,7 @@ function profile(t) {
   t.after(() => { try { cli("stop"); } finally { rmSync(home, { recursive: true, force: true }); } });
   const open = (text) => {
     writeFileSync(file, text);
-    const url = new URL(cli("open", file).url), id = url.searchParams.get("lesson");
+    const url = new URL(playerAddress(home, cli("open", file))), id = url.searchParams.get("lesson");
     return async (path, body) => {
       const r = await fetch(new URL(path, url), body && { method: "POST", body: JSON.stringify({ id, ...body }) });
       const data = await r.json();
@@ -147,4 +148,20 @@ test("a restart between a hint and an answer preserves the student's original qu
   assert.equal(last.wantedHelpWith, "Is it six?");
   assert.equal(last.theyWrote, "five");
   assert.equal(last.outcome, "shaky");
+});
+
+test("opening a lesson retires previously printed addresses and keeps access local", async t => {
+  const { home, cli } = profile(t);
+  const legacy = "legacy-test-key";
+  writeFileSync(join(home, "address.json"), JSON.stringify({ token: legacy }));
+  const file = join(home, "lesson.txt");
+  writeFileSync(file, "# Practice | Reading | course=reading\nA: Ready?\n");
+  const result = cli("open", file);
+  assert.ok(result.lesson && result.next.includes("wait"));
+  const url = new URL(playerAddress(home, result));
+  assert.ok(!url.pathname.includes(legacy));
+  assert.equal((await fetch(new URL("/" + legacy + "/ping", url))).status, 404);
+  assert.equal((await fetch(new URL("ping", url))).status, 200);
+  playerAddress(home, cli("open"));
+  assert.equal(cli("open", file, "--later").ready, true);
 });

@@ -10,11 +10,7 @@ Give your agent lecture slides or notes. Two voices teach one idea, then stop wh
 
 ## Try it with your own notes
 
-Run this in a study folder with Node 22.20 or newer. Keep one or both agent names. If you already have Learnly or whiteboard-tutor, use that copy.
-
-```sh
-npx skills@1.13.1 add Taz33m/learnly.sh --skill learnly --rename whiteboard-tutor -a codex claude-code
-```
+[Set up the tutor in your study folder](https://taz33m.github.io/learnly.sh/setup.md). Review the source before installing. If you already have Learnly or whiteboard-tutor, use that copy. Then ask your agent to try a question like this.
 
 > Give me a ten-minute mock exam on price controls from my notes. Include one graph I have to draw. Wait until I hand it in to show my marks. Then retest my weakest idea with different numbers.
 

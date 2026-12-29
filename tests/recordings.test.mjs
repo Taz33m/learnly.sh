@@ -1,3 +1,4 @@
+import { playerAddress } from "./private-player.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -57,7 +58,7 @@ test("the player keeps captions and good audio in a damaged lesson and hint, the
   const first = join(home, "lesson.audio/001.mp3"), original = readFileSync(first);
   truncateSync(first, 64);
   truncateSync(join(home, "fixes/both-hint.audio/002.mp3"), 0);
-  const url = new URL(cli("open", file).url), id = url.searchParams.get("lesson");
+  const url = new URL(playerAddress(home, cli("open", file))), id = url.searchParams.get("lesson");
   try {
     const voice = () => fetch(new URL(`voice?id=${id}&n=1`, url)).then((r) => r.json());
     const lesson = await fetch(new URL(`lesson?id=${id}`, url)).then((r) => r.json());

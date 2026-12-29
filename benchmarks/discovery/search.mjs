@@ -52,6 +52,7 @@ async function listingPage() {
   return {
     url: page.url,
     status: page.status,
+    showsInstall: /npx\s+skills\s+add\s+(?:https:\/\/github\.com\/)?taz33m\/learnly\.sh\s+--skill\s+learnly\b/i.test(text.replace(/\s+/g, ' ')),
     missingMessage: /404\s+learnly\s+isn.{1,8}t available in this repository/i.test(text.replace(/\s+/g, ' ')),
     noindex: /<meta[^>]+name="robots"[^>]+noindex/i.test(html),
   }
@@ -67,7 +68,8 @@ if (process.argv.includes('--listing')) {
   const listing = await listingPage()
   const missing = listing.status === 404 || listing.missingMessage
   const result = byName.position || byOwner.position ? 'found in search'
-    : missing ? 'listing unavailable' : 'search miss, inspect listing'
+    : missing ? 'listing unavailable'
+    : listing.showsInstall ? 'direct listing available, search miss' : 'search miss, inspect listing'
   console.log(JSON.stringify({ started, result, control, byName, byOwner, listing }, null, 2))
 } else {
 
