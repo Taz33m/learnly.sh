@@ -400,9 +400,14 @@ function serve(foreground) {
       if (rest[0] === "stop") {
         // A player tab can never authorize shutdown with the browser address alone.
         if (req.method !== "POST" || req.headers["x-learnly-control"] !== control) return send(404, "text/plain", "Not found");
+        // "finish" only means the OS accepted the bytes. Let the client close
+        // its connection before exiting, even with a long tutor wait in flight.
+        req.resume();
+        req.socket.once("close", shutdown);
         server.close();
-        res.once("finish", shutdown);
-        return send(200, "application/json", '{"stopped":true}');
+        clearState();
+        setTimeout(shutdown, 3000).unref();
+        return send(200, "application/json", '{"stopped":true}', { connection: "close" });
       }
       lastSeen = Date.now();
       if (rest[0] === "") return send(200, TYPES[".html"], readFileSync(join(HERE, "../player/index.html")));
@@ -419,8 +424,11 @@ function serve(foreground) {
       send(200, "application/json", JSON.stringify(await handler(args, req)));
     } catch (e) { send(400, "application/json", JSON.stringify({ error: e.message })); }
   });
-  function shutdown() {
+  function clearState() {
     if (load("server.json", {}).control === control) rmSync(STATE, { force: true });
+  }
+  function shutdown() {
+    clearState();
     process.exit(0);
   }
   process.once("SIGINT", shutdown);
@@ -497,7 +505,13 @@ async function stopPlayer() {
   const s = load("server.json", null);
   if (!s) return { stopped: true };
   if (!s.control) throw new Error("This player predates session controls. Use its original CLI or close the tabs and let it time out.");
-  return call("stop", {}, s);
+  try { return await call("stop", {}, s); }
+  catch (error) {
+    // A reset can race a successful stop. Only accept it if the player
+    // actually retired its state, without disturbing a newer session.
+    if (error.message === "NOT_RUNNING" && !existsSync(STATE)) return { stopped: true };
+    throw error;
+  }
 }
 function showInBrowser(url) {
   if (process.env.LEARNLY_NO_BROWSER) return;

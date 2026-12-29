@@ -13,13 +13,13 @@ const GRAPH = '@ page "Rent"\n@ axes g 80 160 600 440 xrange=0,10 yrange=0,20\n@
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 async function run(name, f) {
   const dir = mkdtempSync(join(tmpdir(), "learnly-modes-")), env = { ...process.env, LEARNLY_HOME: join(dir, "home"), LEARNLY_NO_BROWSER: "1" }, wrong = [];
-  const runCli = (...a) => new Promise((r, x) => execFile("node", [CLI, ...a], { env }, (e, o, se) => (e ? x(new Error((se || o || e.message).trim())) : r(JSON.parse(o)))));
+  const runCli = (...a) => new Promise((r, x) => execFile("node", [CLI, ...a], { env }, (e, o, se) => (e ? x(new Error(a[0] + ": " + (se || o || e.message).trim())) : r(JSON.parse(o)))));
   const cli = async (...args) => {
     const result = await runCli(...args);
     if (args[0] === "open" && !args.includes("--later")) result.url = playerAddress(env.LEARNLY_HOME, result);
     return result;
   };
-  const pipe = (text, ...a) => new Promise((r, x) => execFile("node", [CLI, ...a], { env }, (e, o, se) => (e ? x(new Error((se || o || e.message).trim())) : r(JSON.parse(o)))).stdin.end(text));
+  const pipe = (text, ...a) => new Promise((r, x) => execFile("node", [CLI, ...a], { env }, (e, o, se) => (e ? x(new Error(a[0] + ": " + (se || o || e.message).trim())) : r(JSON.parse(o)))).stdin.end(text));
   const put = (file, text) => { const p = join(dir, file); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return p; };
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }), p = await context.newPage(); p.setDefaultTimeout(20000);
   p.on("pageerror", (e) => wrong.push("page error: " + e.message));

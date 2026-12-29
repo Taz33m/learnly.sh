@@ -78,3 +78,21 @@ test("an occupied bookmark port receives no requests from the new player", async
   assert.notEqual(Number(new URL(JSON.parse(readFileSync(state)).url).port), port);
   assert.equal(requests, 0);
 });
+
+test("stop completes during a pending tutor wait and the next session reopens immediately", async t => {
+  const { state, file, cli } = profile(t);
+  for (let i = 0; i < 3; i++) {
+    const lesson = cli("open", file).lesson;
+    const { url } = JSON.parse(readFileSync(state));
+    const waiting = fetch(url + "wait?seconds=45").then(r => r.text()).catch(() => null);
+    for (let j = 0; j < 50; j++) {
+      if ((await (await fetch(url + "ping")).json()).agent) break;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.ok((await (await fetch(url + "ping")).json()).agent);
+    assert.deepEqual(cli("stop"), { stopped: true });
+    assert.equal(existsSync(state), false);
+    await waiting;
+    assert.equal(cli("open", file).lesson, lesson);
+  }
+});
