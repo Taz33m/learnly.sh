@@ -41,22 +41,14 @@ Learnly uses your agent for grading. Check disputed marks against the course rub
 With Node 22.20 or newer, run this in your study folder. Keep one or both agent names. Append `--list` to preview the skill without installing it.
 
 ```sh
-npx skills@1.13.1 add Taz33m/learnly.sh --skill learnly --rename whiteboard-tutor -a codex claude-code
+npx skills@1.13.1 add https://taz33m.github.io/learnly.sh/ -a codex claude-code
 ```
 
-The installer records the GitHub commit in your project. [Install from the website](site/setup.md#install-in-one-project) to use a checksum instead, or [download the ZIP](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/whiteboard-tutor.zip) for manual setup with Node 20 or newer.
+The CLI checks the archive against the site index and records its SHA-256 in `skills-lock.json`. Compare it with the [digest in a revision you trust](skill.sha256) before running the skill. A matching download alone cannot establish who published it. [Manual setup and offline checks](site/setup.md#install-in-one-project).
 
 The local name `whiteboard-tutor` helps an agent recognize the task when it sees only skill names. The source skill remains [learnly](skills/learnly/SKILL.md). Keep one copy if you already have it. [See the selection experiment](benchmarks/selection.md).
 
-<details>
-<summary>Claude Code plugin alternative</summary>
-
-```sh
-claude plugin marketplace add Taz33m/learnly.sh
-claude plugin install learnly@learnly-sh
-```
-
-</details>
+For Claude Code plugin users, this repository also includes a [marketplace manifest](.claude-plugin/marketplace.json). Review the checkout before adding it as a local marketplace. Skip the CLI install if you use the plugin.
 
 ### Check the install without starting a lesson
 
@@ -85,7 +77,7 @@ The summary includes course and concept labels. Check them before sharing. The s
 ## What runs on your computer
 
 - **Lessons and privacy.** Your agent writes lessons and recordings under `learnly/` in your study folder. The local player stores answers and progress under `~/.learnly`. Keep these folders out of public repositories. Your agent provider can see the material you share with it.
-- **Playback.** The local player uses a loopback server. The `open` command starts the browser directly and returns a lesson ID and wait command. Keep the address in the browser. If you bookmarked an earlier release, reopen the lesson once to replace the old link. Run `node scripts/learnly.mjs stop` from the skill folder to close the server. It loads Excalidraw from esm.sh and MathJax from jsDelivr. Board previews use Chrome, Edge or Brave with a temporary profile.
+- **Playback.** For a terminal-bound player, run `node scripts/learnly.mjs session` in the skill folder and add `--session` to `open` and `look` in another terminal. Ctrl+C ends your session. Without that flag, those commands can start a background player on loopback. It exits after 30 minutes without requests or pending waits. Close unused tabs because they poll the player. The `open` command starts the browser directly and returns a lesson ID and wait command. Keep the address in the browser. If you bookmarked an earlier release, reopen the lesson once to replace the old link. Run `node scripts/learnly.mjs stop` from the skill folder to close the server. It loads Excalidraw from esm.sh and MathJax from jsDelivr. Board previews use Chrome, Edge or Brave with a temporary profile.
 - **Voice.** The recorded example works without generating narration. New spoken lessons use [uv](https://docs.astral.sh/uv/), Python packages and a one-time voice model download of about 340 MB. Silent exams need no recording.
 - **Limits.** Learnly is free and open source. Your agent may charge for usage. An AI tutor can misread handwriting or get an answer wrong. Check disputed marks against the course material.
 
@@ -97,6 +89,8 @@ With Node 22.20 or later, Git, uv and Chrome installed, run these from the repos
 npm ci
 npm run check
 ```
+
+After reviewing a change to the packaged skill, run `npm run site` and update `skill.sha256` with `(cd _site/.well-known/agent-skills && shasum -a 256 whiteboard-tutor.zip) > skill.sha256`. CI checks that digest against the rebuilt archive.
 
 The suite builds the site, [installs the packaged tutor](benchmarks/installation.md) into a temporary project, tests review history and runs student and tutor sessions in headless Chrome. [The grading regressions](tests/memory.test.mjs) include an exam where a stale hand-in reported zero points while the student saw five out of six. [The demo checks](tests/demo.mjs) exercise touch drawing, hint use, recording playback, retry and the next-lesson prompt.
 

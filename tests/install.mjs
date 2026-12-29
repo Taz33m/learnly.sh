@@ -24,6 +24,8 @@ try {
   const zip = read("_site/.well-known/agent-skills/" + name + ".zip");
   const [entry] = JSON.parse(index).skills;
   assert.equal(entry.digest, "sha256:" + createHash("sha256").update(zip).digest("hex"));
+  assert.equal(read("skill.sha256").toString().trim(), entry.digest.slice(7) + "  " + name + ".zip",
+    "Review skill changes and update skill.sha256 before publishing");
   let url = process.env.LEARNLY_SITE;
   if (!url) {
     let corrupt = true;
