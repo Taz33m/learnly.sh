@@ -1,0 +1,407 @@
+{
+  "started": "2026-12-29T14:55:02.757Z",
+  "finished": "2026-12-29T14:56:00.340Z",
+  "revision": "d425a931db45236cb5e92a55e2b277c18ca6bfcd",
+  "metadata": {
+    "description": "Free, open-source AI tutor skill for Claude Code and Codex. Give it your syllabus or textbook: it teaches you on a live whiteboard, makes you answer, and marks your drawings.",
+    "full_name": "Taz33m/learnly.sh",
+    "homepage": "https://taz33m.github.io/learnly.sh/",
+    "topics": [
+      "agent-skills",
+      "ai-agents",
+      "ai-tutor",
+      "claude-code",
+      "claude-skills",
+      "codex",
+      "education",
+      "exam-prep",
+      "excalidraw",
+      "spaced-repetition",
+      "students",
+      "study",
+      "whiteboard"
+    ],
+    "visibility": "public"
+  },
+  "searches": [
+    {
+      "global": {
+        "query": "ai tutor skill is:public",
+        "total": 814,
+        "checked": 100,
+        "position": null,
+        "firstThree": [
+          "ShawhinT/ai-tutor-skill",
+          "Berserk-hub150/moodle-ai-skill-navigator",
+          "Li-Evan/BloomTutor"
+        ]
+      },
+      "owner": {
+        "query": "ai tutor skill user:Taz33m is:public",
+        "total": 1,
+        "checked": 1,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh"
+        ]
+      },
+      "readme": {
+        "query": "ai tutor skill user:Taz33m in:readme is:public",
+        "total": 1,
+        "checked": 1,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh"
+        ]
+      }
+    },
+    {
+      "global": {
+        "query": "whiteboard tutor is:public",
+        "total": 285,
+        "checked": 100,
+        "position": null,
+        "firstThree": [
+          "molly554/whiteboard-ai-tutor",
+          "lakshz/whiteboard-tutorial",
+          "ChannelizeIO/Channelize-Whiteboard-SDK"
+        ]
+      },
+      "owner": {
+        "query": "whiteboard tutor user:Taz33m is:public",
+        "total": 1,
+        "checked": 1,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh"
+        ]
+      },
+      "readme": {
+        "query": "whiteboard tutor user:Taz33m in:readme is:public",
+        "total": 2,
+        "checked": 2,
+        "position": 2,
+        "firstThree": [
+          "Taz33m/scholar",
+          "Taz33m/learnly.sh"
+        ]
+      }
+    },
+    {
+      "global": {
+        "query": "syllabus tutor is:public",
+        "total": 271,
+        "checked": 100,
+        "position": null,
+        "firstThree": [
+          "mohamed-ameer/Frappe-ERPNext-Tutorial-Mastery",
+          "EpiDoc/Tutorials",
+          "tavisrudd/polyglot-docker-tutorial"
+        ]
+      },
+      "owner": {
+        "query": "syllabus tutor user:Taz33m is:public",
+        "total": 1,
+        "checked": 1,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh"
+        ]
+      },
+      "readme": {
+        "query": "syllabus tutor user:Taz33m in:readme is:public",
+        "total": 1,
+        "checked": 1,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh"
+        ]
+      }
+    },
+    {
+      "global": {
+        "query": "textbook tutor is:public",
+        "total": 532,
+        "checked": 100,
+        "position": null,
+        "firstThree": [
+          "OpenIntroStat/ims-tutorials",
+          "CogitoNTNU/TutorAI",
+          "dv0retsky/fastapi-tutorial"
+        ]
+      },
+      "owner": {
+        "query": "textbook tutor user:Taz33m is:public",
+        "total": 1,
+        "checked": 1,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh"
+        ]
+      },
+      "readme": {
+        "query": "textbook tutor user:Taz33m in:readme is:public",
+        "total": 1,
+        "checked": 1,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh"
+        ]
+      }
+    },
+    {
+      "global": {
+        "query": "quiz me is:public",
+        "total": 9792,
+        "checked": 100,
+        "position": null,
+        "firstThree": [
+          "greyhatguy007/meta-front-end-developer-professional-certificate",
+          "frenski/quizy-memorygame",
+          "atharva557/teach-me-everything"
+        ]
+      },
+      "owner": {
+        "query": "quiz me user:Taz33m is:public",
+        "total": 0,
+        "checked": 0,
+        "position": null,
+        "firstThree": []
+      },
+      "readme": {
+        "query": "quiz me user:Taz33m in:readme is:public",
+        "total": 1,
+        "checked": 1,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh"
+        ]
+      }
+    },
+    {
+      "global": {
+        "query": "practice exam is:public",
+        "total": 24490,
+        "checked": 100,
+        "position": null,
+        "firstThree": [
+          "paullarionov/claude-certified-architect",
+          "kananinirav/AWS-Certified-Cloud-Practitioner-Notes",
+          "AlexIoannides/pyspark-example-project"
+        ]
+      },
+      "owner": {
+        "query": "practice exam user:Taz33m is:public",
+        "total": 0,
+        "checked": 0,
+        "position": null,
+        "firstThree": []
+      },
+      "readme": {
+        "query": "practice exam user:Taz33m in:readme is:public",
+        "total": 2,
+        "checked": 2,
+        "position": 1,
+        "firstThree": [
+          "Taz33m/learnly.sh",
+          "Taz33m/scholar"
+        ]
+      }
+    },
+    {
+      "global": {
+        "query": "spaced review is:public",
+        "total": 2910,
+        "checked": 100,
+        "position": null,
+        "firstThree": [
+          "st3v3nmw/obsidian-spaced-repetition",
+          "spacedock-dev/spacedock",
+          "mathua-com/mathua"
+        ]
+      },
+      "owner": {
+        "query": "spaced review user:Taz33m is:public",
+        "total": 0,
+        "checked": 0,
+        "position": null,
+        "firstThree": []
+      },
+      "readme": {
+        "query": "spaced review user:Taz33m in:readme is:public",
+        "total": 2,
+        "checked": 2,
+        "position": null,
+        "firstThree": [
+          "Taz33m/qgis-ai-geospatial-assets",
+          "Taz33m/scholar"
+        ]
+      }
+    },
+    {
+      "global": {
+        "query": "mark my graph is:public",
+        "total": 49,
+        "checked": 49,
+        "position": null,
+        "firstThree": [
+          "arunalumayura1/Paper-Marks-Graph",
+          "XiangJinPeng/MyMarkDownGraphBed",
+          "seanpm2001/Learn-Precision-Graphics-Markup-Language-PGML"
+        ]
+      },
+      "owner": {
+        "query": "mark my graph user:Taz33m is:public",
+        "total": 0,
+        "checked": 0,
+        "position": null,
+        "firstThree": []
+      },
+      "readme": {
+        "query": "mark my graph user:Taz33m in:readme is:public",
+        "total": 0,
+        "checked": 0,
+        "position": null,
+        "firstThree": []
+      }
+    }
+  ],
+  "controls": [
+    {
+      "query": "ai tutor skill whiteboard is:public",
+      "total": 3,
+      "checked": 3,
+      "position": 3,
+      "firstThree": [
+        "novatutor-ai/openlearn-skills",
+        "gy050415Mzs/swjtu-linalg-review",
+        "Taz33m/learnly.sh"
+      ]
+    },
+    {
+      "query": "topic:ai-tutor topic:agent-skills is:public",
+      "total": 149,
+      "checked": 100,
+      "position": null,
+      "firstThree": [
+        "24kchengYe/human-skill-tree",
+        "lynote-ai/ai-study-guide-maker",
+        "JuneYaooo/teacher-to-skills"
+      ]
+    }
+  ],
+  "directoryResults": [
+    {
+      "url": "https://skills.sh/api/search?q=tutor&limit=100",
+      "searchType": "fuzzy",
+      "checked": 100,
+      "position": null,
+      "firstThree": [
+        "github/awesome-copilot/comment-code-generate-a-tutorial",
+        "samber/developer-relations-skills/developer-tutorial",
+        "bevibing/tutor-skills/tutor"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=whiteboard&limit=100",
+      "searchType": "fuzzy",
+      "checked": 100,
+      "position": null,
+      "firstThree": [
+        "open.feishu.cn/lark-whiteboard",
+        "larksuite/cli/lark-whiteboard",
+        "larksuite/cli/lark-whiteboard-cli"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=syllabus&limit=100",
+      "searchType": "fuzzy",
+      "checked": 100,
+      "position": null,
+      "firstThree": [
+        "suzheng/k2f/k2f-syllabus",
+        "alirezarezvani/claude-skills/syllabus",
+        "alterlab-ieu/alterlab-academic-skills/alterlab-syllabus-ai-policy"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=textbook&limit=100",
+      "searchType": "fuzzy",
+      "checked": 100,
+      "position": null,
+      "firstThree": [
+        "cabbage2000-lab/textbook-writer-skills/textbook",
+        "flowioo/smartedu-textbook-download/smartedu-textbook-download",
+        "cabbage2000-lab/textbook-writer-skills/textbook-outline"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=quiz&limit=100",
+      "searchType": "fuzzy",
+      "checked": 100,
+      "position": null,
+      "firstThree": [
+        "readwiseio/readwise-skills/quiz",
+        "onewave-ai/claude-skills/quiz-maker",
+        "rampstackco/claude-skills/quiz-and-assessment-design"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=practice+exam&limit=100",
+      "searchType": "semantic",
+      "checked": 100,
+      "position": null,
+      "firstThree": [
+        "huseynalizada/claude-for-students/practice-exam",
+        "cassius2584/claude-uni-workspace/exam-practice",
+        "jiangqiang1996/ai-agent-exam/exam-practice"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=spaced+repetition&limit=100",
+      "searchType": "semantic",
+      "checked": 100,
+      "position": null,
+      "firstThree": [
+        "yugash007/edu-agent-skills/spaced-repetition",
+        "jchaselubitz/drill-app/spaced-repetition",
+        "phillips-jon/note-taking-skills/spaced-repetition-cards"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=mark+my+graph&limit=100",
+      "searchType": "semantic",
+      "checked": 8,
+      "position": null,
+      "firstThree": [
+        "charlie947/motion-graphics-skills/milestone-reveal",
+        "immamdouhaboammar/motion-graphics-skills/milestone-reveal",
+        "safiullah-rahu/claude-video-skills/explainer-mark-rober"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=learnly&limit=100",
+      "searchType": "fuzzy",
+      "checked": 49,
+      "position": null,
+      "firstThree": [
+        "learnwy/skills/english-learner",
+        "learnwy/skills/memory-manager",
+        "learnwy/skills/trae-rules-writer"
+      ]
+    },
+    {
+      "url": "https://skills.sh/api/search?q=learnly&limit=100&owner=Taz33m",
+      "searchType": "fuzzy",
+      "checked": 0,
+      "position": null,
+      "firstThree": []
+    }
+  ],
+  "listing": {
+    "url": "https://www.skills.sh/taz33m/learnly.sh/learnly",
+    "status": 200,
+    "missingMessage": true,
+    "noindex": true
+  }
+}

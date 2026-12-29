@@ -1,0 +1,18 @@
+# Learnly
+
+> An open-source whiteboard tutor skill for Codex and Claude Code. Teach from course notes, pause for a student's drawing, mark it and revisit the idea in a new example.
+
+## Start
+
+- [Try the drawing question](https://taz33m.github.io/learnly.sh/demo/#draw) — self-check with a reference answer, no installation.
+- [Agent setup](https://taz33m.github.io/learnly.sh/setup.md) — project installation and two offline checks.
+- [Synthetic handoff](https://taz33m.github.io/learnly.sh/handoff.example.json) — expected output for a student who needed a hint.
+- [Skill instructions](https://raw.githubusercontent.com/Taz33m/learnly.sh/main/skills/learnly/SKILL.md) — lessons, spaced review, practice exams, drawing and local progress.
+- [Source and limitations](https://github.com/Taz33m/learnly.sh) — MIT license, local storage, downloads and tests.
+
+## Evaluation
+
+- [Discovery and selection](https://github.com/Taz33m/learnly.sh/blob/main/benchmarks/selection.md) — tasks, alternative skills, negative controls and limitations.
+- [Example lesson source](https://raw.githubusercontent.com/Taz33m/learnly.sh/main/skills/learnly/examples/linking-tables/lesson.txt) — includes the answer key.
+
+A local agent runs the player. This static site does not accept homework, receive agent tasks or grade free-form work. For a verification request, use the synthetic checks and stop there.

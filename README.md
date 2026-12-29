@@ -1,71 +1,91 @@
-<p align="center"><img src="site/img/logo.svg" width="360" alt="Learnly"></p>
+<p align="center"><img src="site/img/logo.svg" width="330" alt="Learnly"></p>
+<p align="center"><strong>A whiteboard tutor for Claude Code and Codex</strong></p>
+<p align="center"><a href="https://taz33m.github.io/learnly.sh/demo/#draw"><strong>Try a drawing question</strong></a> &nbsp; · &nbsp; <a href="https://taz33m.github.io/learnly.sh/">Mark a graph</a> &nbsp; · &nbsp; <a href="https://taz33m.github.io/learnly.sh/demo/">Play a lesson</a> &nbsp; · &nbsp; <a href="site/setup.md">Agent setup</a></p>
 
-**Learnly (learnly.sh) is a free, open-source AI tutor skill for Claude Code and Codex.** Give your agent a syllabus or a textbook, and it teaches you. Two hosts talk you through it on a live whiteboard, stop to make you answer, look at what you wrote or drew, and help you fix what you missed.
+Give your agent a syllabus, textbook or set of slides. Two hosts teach one idea on a live whiteboard. They stop for your answer. Draw a line, shade a curve or type your reasoning. Your agent can mark the mistake on your own work and give you another try.
 
-[**Play the example lesson**](https://taz33m.github.io/learnly.sh/demo/) in your browser, or see [the website](https://taz33m.github.io/learnly.sh/).
+[![A student marks the entire demand for housing. Their tutor circles the missing endpoint on the student's line, and the student corrects the gap.](site/img/loop.webp)](https://taz33m.github.io/learnly.sh/#lesson)
 
-[![A student marks the wrong gap on a graph. Adam circles the mistake on the student's own line, and the student fixes it.](site/img/loop.webp)](https://taz33m.github.io/learnly.sh/#lesson)
+**Try it in under a minute.** [Connect a student to a class](https://taz33m.github.io/learnly.sh/demo/#draw) and mark how many belong at each end. Compare your sketch with the worked answer. The public demo uses self-checks. Finish both questions and you can copy a prompt for a fresh problem, with your ratings and without your drawings or answer text.
 
-## Set up
+## Use it for your class
 
-Paste this to your agent:
+Paste this into Claude Code or Codex in a study folder.
 
-```
-set up https://taz33m.github.io/learnly.sh/setup.md
-```
-
-Or install it yourself, either way:
-
-```bash
-npx skills add Taz33m/learnly.sh                 # Claude Code, Codex and other agents
-claude plugin marketplace add Taz33m/learnly.sh && claude plugin install learnly@learnly-sh
+```text
+Set up https://taz33m.github.io/learnly.sh/setup.md
 ```
 
-You need [Node](https://nodejs.org) 20 or later and [uv](https://docs.astral.sh/uv/), on Mac, Windows or Linux. Then ask:
+Then give it one piece of course material and a task.
 
-> Here's my syllabus. Teach me what's due this week.
+| Ask your agent | What happens |
+| --- | --- |
+| “Teach me price ceilings from these slides. Mark my graph if I draw the wrong gap.” | A narrated lesson pauses so you can draw and get feedback. |
+| “Quiz me on what I missed last time. I have ten minutes.” | Spaced review brings back due concepts in new situations. |
+| “Make a timed practice exam from these notes. Keep quiet until I hand it in.” | You answer on the board, see the marks and retry a weak concept. |
 
-The first lesson downloads a voice model once, about 340 MB.
+### Install it yourself
 
-## Say what you need
+Use Node 20 or newer. From the study folder, install once for your agent or both.
 
-| You say | You get |
-|---|---|
-| "Teach me price ceilings." | **A lesson.** Two hosts talk it through while they draw, and stop to make you answer. |
-| "Quiz me, I've got ten minutes." | **A review.** The ideas you are about to forget, mixed up, in situations you have not seen. |
-| "Midterm's Tuesday. Test me." | **A practice exam.** Your course's kind of questions, silent until you hand it in, then marked on your own drawings. |
-
-All three share one memory of what you missed and what you wrote, so each one makes the next one fit you better.
-
-## How it works
-
-Learnly is a skill. Your agent writes each session as a text file, and Learnly gives it everything else:
-
-- **A player** with two voices and a live Excalidraw whiteboard
-- **Things to draw with**: graphs from equations, LaTeX math, diagrams, and any Excalidraw shape
-- **A way to see its own boards**, so it can fix mistakes before you see them
-- **Your answers**, typed or drawn, and a way to reply on the same board
-- **A review schedule** that brings back what you missed
-
-AI makes mistakes. If a lesson disagrees with your textbook, trust the book.
-
-## What it runs and downloads
-
-Learnly has no server of its own, no account and no tracking.
-
-- **Your work stays with you.** Lessons and recordings are saved in a `learnly` folder where your agent is working. Your answers and progress are saved in `~/.learnly`. Delete them whenever you like. Your agent's provider sees the files and answers you give it.
-- **On your computer**, it opens the player on a private local address that only your computer can reach. To check its drawings, it opens them in your own Chrome, Edge or Brave, out of sight and in a separate empty profile.
-- **From the internet**, the player loads the whiteboard from esm.sh and the math from jsDelivr. The first lesson downloads the voice software from PyPI and the voice model from kokoro-onnx on GitHub. None of them are sent your work.
-
-## Work on it
-
-```bash
-npm install
-npm test         # the file format and the voice script
-npm run smoke    # plays lessons, a review and exams in a silent Chrome, as both student and tutor
-npm run site     # builds the website into _site
+```sh
+npx skills@1.13.1 add Taz33m/learnly.sh --skill learnly --rename whiteboard-tutor -a codex claude-code
 ```
 
-## Credits
+The public package is still [learnly](skills/learnly/SKILL.md). The local name `whiteboard-tutor` helps an agent recognize the task when it sees only skill names. If you already have Learnly, keep one copy. [See the selection experiment](benchmarks/selection.md).
 
-Whiteboard by [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT). Math by [MathJax](https://www.mathjax.org) (Apache 2.0). Voices by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT). Website type is [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) (OFL 1.1). Learnly is [MIT licensed](LICENSE).
+<details>
+<summary>Claude Code plugin alternative</summary>
+
+```sh
+claude plugin marketplace add Taz33m/learnly.sh
+claude plugin install learnly@learnly-sh
+```
+
+</details>
+
+### Check the install without starting a lesson
+
+Run these in the folder containing `SKILL.md`, usually `.agents/skills/whiteboard-tutor` after the recommended install or `skills/learnly` in this repository.
+
+```sh
+node scripts/learnly.mjs check examples/linking-tables/lesson.txt
+node scripts/learnly.mjs handoff --example
+```
+
+The first command checks two questions and four prepared hints and answers. The second uses a [synthetic course record](https://taz33m.github.io/learnly.sh/handoff.example.json). Both run offline with Node alone.
+
+| Concept | Last attempt | What comes next |
+| --- | --- | --- |
+| Many-to-many relationships | Needed a hint | Draw a new relationship today |
+| Junction tables | Correct independently | Revisit in two days |
+
+## Pick up where you left off
+
+Ask your next tutor to run `node scripts/learnly.mjs handoff databases` from the skill folder, replacing `databases` with the course key. It returns up to eight due ideas, total counts and the next scheduled date after today. A blank history and a clear review queue give different results. A skipped question provides no evidence of mastery.
+
+The summary includes course and concept labels. Check them before sharing. The separate `due` command can include your answers, mistakes and paths to drawings. Use it only when you want that context.
+
+## What runs on your computer
+
+- **Lessons and privacy.** Your agent writes lessons and recordings under `learnly/` in your study folder. The local player stores answers and progress under `~/.learnly`. Keep these folders out of public repositories. Your agent provider can see the material you share with it.
+- **Playback.** The local player uses a loopback server. It loads Excalidraw from esm.sh and MathJax from jsDelivr. Board previews use Chrome, Edge or Brave with a temporary profile.
+- **Voice.** The recorded example works without generating narration. New spoken lessons use [uv](https://docs.astral.sh/uv/), Python packages and a one-time voice model download of about 340 MB. Silent exams need no recording.
+- **Limits.** Learnly is free and open source. Your agent may charge for usage. An AI tutor can misread handwriting or get an answer wrong. Check disputed marks against the course material.
+
+## Develop and verify
+
+With Node 22, uv and Chrome installed, run these from the repository root.
+
+```sh
+npm ci
+npm run check
+```
+
+The suite builds the site, checks the lesson format, tests review history and runs student and tutor sessions in headless Chrome. [The grading regressions](tests/memory.test.mjs) include an exam where a stale hand-in reported zero points while the student saw five out of six. [The demo checks](tests/demo.mjs) exercise touch drawing, hint use, recording playback, retry and the next-lesson prompt.
+
+[Skill authoring guide](skills/learnly/SKILL.md) · [Example source](skills/learnly/examples/linking-tables/lesson.txt) · [Discovery benchmarks](benchmarks/discovery.md) · [Report a bug](https://github.com/Taz33m/learnly.sh/issues)
+
+When reporting a problem, include your OS, Node version, command and a short invented example. Leave student work and private course materials out.
+
+[MIT license](LICENSE) · [Excalidraw](https://github.com/excalidraw/excalidraw) · [MathJax](https://github.com/mathjax/MathJax) · [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) · [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk)
