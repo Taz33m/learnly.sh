@@ -21,6 +21,8 @@ The [build](../site/bundle.mjs) publishes one [index entry](https://taz33m.githu
 | Ask for a sample review offline | `many-to-many` due first following a hint |
 | Play the installed lesson as student and tutor in headless Chrome | 21 steps, two questions, recordings played and history saved |
 
+The table records the first site package. The [skill folder guide](../skills/learnly/README.md) adds one more tracked file to subsequent builds. The installer test compares the package against the current Git tree.
+
 The lockfile records the source URL and archive digest. A digest catches a damaged or inconsistent download. Anyone able to replace both the index and the ZIP can publish a different skill. Review the source and keep the [GitHub install](../site/setup.md#install-in-one-project) available for workflows that pin a commit.
 
 ## What happens if recordings break after installation?

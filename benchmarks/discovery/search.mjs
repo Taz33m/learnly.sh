@@ -33,42 +33,61 @@ function repositories(terms) {
   return { query, total: result.total, ...positions(result.ids, repo) }
 }
 
-async function directory(term, owner) {
+async function directory(term, owner, target = slug) {
   const params = new URLSearchParams({ q: term, limit: 100 })
   if (owner) params.set('owner', owner)
   const url = 'https://skills.sh/api/search?' + params
   const response = await fetch(url, { signal: AbortSignal.timeout(20000) })
   if (!response.ok) throw new Error(url + ' returned ' + response.status)
   const { skills, searchType } = await response.json()
-  return { url, searchType, ...positions(skills.map(skill => skill.id), slug) }
+  return { url, searchType, ...positions(skills.map(skill => skill.id), target) }
+}
+
+async function listingPage() {
+  // An HTTP 200 can contain a missing-skill message. Inspect the rendered text too.
+  const page = await fetch('https://skills.sh/' + slug, { signal: AbortSignal.timeout(20000) })
+  if (!page.ok && page.status !== 404) throw new Error(page.url + ' returned ' + page.status)
+  const html = await page.text()
+  const text = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, ' ')
+  return {
+    url: page.url,
+    status: page.status,
+    missingMessage: /404\s+learnly\s+isn.{1,8}t available in this repository/i.test(text.replace(/\s+/g, ' ')),
+    noindex: /<meta[^>]+name="robots"[^>]+noindex/i.test(html),
+  }
 }
 
 const started = new Date().toISOString()
-const metadata = github('repos/' + repo, '{full_name, description, topics, homepage, visibility}')
-if (metadata.visibility !== 'public') throw new Error('Source must be public')
-const revision = github('repos/' + repo + '/commits/HEAD', '.sha | tojson')
-const searches = []
-for (const term of githubTerms) {
-  searches.push({
-    global: repositories(term),
-    owner: repositories(term + ' user:Taz33m'),
-    readme: repositories(term + ' user:Taz33m in:readme'),
-  })
-}
-const controls = ['ai tutor skill whiteboard', 'topic:ai-tutor topic:agent-skills'].map(repositories)
-const directoryResults = []
-for (const term of directoryTerms) directoryResults.push(await directory(term))
-directoryResults.push(await directory('learnly', 'Taz33m'))
+if (process.argv.includes('--listing')) {
+  // A known listing distinguishes an empty result from a broken search service.
+  const control = await directory('find-skills', undefined, 'vercel-labs/skills/find-skills')
+  if (!control.position) throw new Error('Directory control missing. Treat Learnly search as inconclusive.')
+  const byName = await directory('learnly')
+  const byOwner = await directory('learnly', 'Taz33m')
+  const listing = await listingPage()
+  const missing = listing.status === 404 || listing.missingMessage
+  const result = byName.position || byOwner.position ? 'found in search'
+    : missing ? 'listing unavailable' : 'search miss, inspect listing'
+  console.log(JSON.stringify({ started, result, control, byName, byOwner, listing }, null, 2))
+} else {
 
-// An HTTP 200 can contain a missing-skill message. Inspect the rendered text too.
-const page = await fetch('https://skills.sh/' + slug, { signal: AbortSignal.timeout(20000) })
-const html = await page.text()
-const text = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, ' ')
-const listing = {
-  url: page.url,
-  status: page.status,
-  missingMessage: /404\s+learnly\s+isn.{1,8}t available in this repository/i.test(text.replace(/\s+/g, ' ')),
-  noindex: /<meta[^>]+name="robots"[^>]+noindex/i.test(html),
+  const metadata = github('repos/' + repo, '{full_name, description, topics, homepage, visibility}')
+  if (metadata.visibility !== 'public') throw new Error('Source must be public')
+  const revision = github('repos/' + repo + '/commits/HEAD', '.sha | tojson')
+  const searches = []
+  for (const term of githubTerms) {
+    searches.push({
+      global: repositories(term),
+      owner: repositories(term + ' user:Taz33m'),
+      readme: repositories(term + ' user:Taz33m in:readme'),
+    })
+  }
+  const controls = ['ai tutor skill whiteboard', 'topic:ai-tutor topic:agent-skills'].map(repositories)
+  const directoryResults = []
+  for (const term of directoryTerms) directoryResults.push(await directory(term))
+  directoryResults.push(await directory('learnly', 'Taz33m'))
+
+  const listing = await listingPage()
+  const finished = new Date().toISOString()
+  console.log(JSON.stringify({ started, finished, revision, metadata, searches, controls, directoryResults, listing }, null, 2))
 }
-const finished = new Date().toISOString()
-console.log(JSON.stringify({ started, finished, revision, metadata, searches, controls, directoryResults, listing }, null, 2))

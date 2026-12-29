@@ -2,7 +2,7 @@
 <p align="center"><strong>A whiteboard tutor for Claude Code and Codex</strong></p>
 <p align="center"><a href="https://taz33m.github.io/learnly.sh/demo/#draw"><strong>Try a drawing question</strong></a> &nbsp; · &nbsp; <a href="https://taz33m.github.io/learnly.sh/">Mark a graph</a> &nbsp; · &nbsp; <a href="https://taz33m.github.io/learnly.sh/demo/">Play a lesson</a> &nbsp; · &nbsp; <a href="site/setup.md">Agent setup</a></p>
 
-Give your agent a syllabus, textbook or set of slides. Two hosts teach one idea on a live whiteboard. They stop for your answer. Draw a line, shade a curve or type your reasoning. Your agent can mark the mistake on your own work and give you another try.
+Give your agent a syllabus, textbook or lecture slides. Two hosts teach one idea on a live whiteboard with voice narration. They stop for your answer. Draw a line, shade a curve or type your reasoning. Your agent can mark the mistake on your own work and give you another try.
 
 [![A student marks the entire demand for housing. Their tutor circles the missing endpoint on the student's line, and the student corrects the gap.](site/img/loop.webp)](https://taz33m.github.io/learnly.sh/#lesson)
 
@@ -22,17 +22,17 @@ Then give it one piece of course material and a task.
 | --- | --- |
 | “Teach me price ceilings from these slides. Mark my graph if I draw the wrong gap.” | A narrated lesson pauses so you can draw and get feedback. |
 | “Quiz me on what I missed last time. I have ten minutes.” | Spaced review brings back due concepts in new situations. |
-| “Make a timed practice exam from these notes. Keep quiet until I hand it in.” | You answer on the board, see the marks and retry a weak concept. |
+| “Make a timed mock exam from these notes. Include a graph I have to draw.” | You work in silence. After hand-in, your agent marks your graph and gives you a new problem to retest a weak concept. |
 
 ### Install it yourself
 
 With Node 22.20 or newer, run this in your study folder. Keep one or both agent names. Append `--list` to preview the skill without installing it.
 
 ```sh
-npx skills@1.13.1 add https://taz33m.github.io/learnly.sh/ -a codex claude-code
+npx skills@1.13.1 add Taz33m/learnly.sh --skill learnly --rename whiteboard-tutor -a codex claude-code
 ```
 
-The [site index](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/index.json) points to a [ZIP](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/whiteboard-tutor.zip) with the player, the example and all 25 recordings. The installer checks its digest and records it in your project. [Install from GitHub or by hand](site/setup.md#install-in-one-project) if you prefer a Git commit in your lockfile or already use Node 20.
+The installer records the GitHub commit in your project. [Install from the website](site/setup.md#install-in-one-project) to use a checksum instead, or [download the ZIP](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/whiteboard-tutor.zip) for manual setup with Node 20 or newer.
 
 The local name `whiteboard-tutor` helps an agent recognize the task when it sees only skill names. The source skill remains [learnly](skills/learnly/SKILL.md). Keep one copy if you already have it. [See the selection experiment](benchmarks/selection.md).
 
@@ -63,6 +63,8 @@ Look for two questions, four prepared hints and answers, no warnings and all rec
 | Junction tables | Correct independently | Revisit in two days |
 
 ## Pick up where you left off
+
+Suppose you drew the whole demand curve correctly but marked the wrong shortage. In your next study session, ask for a question about concert tickets instead of housing. Learnly uses spaced repetition to bring back the idea that cost you marks. You can also ask for a silent practice exam and turn your mistakes into the next review.
 
 Ask your next tutor to run `node scripts/learnly.mjs handoff databases` from the skill folder, replacing `databases` with the course key. It returns up to eight due ideas, total counts and the next scheduled date after today. A blank history and a clear review queue give different results. A skipped question provides no evidence of mastery.
 

@@ -1,0 +1,338 @@
+{
+  "started": "2026-12-29T15:32:19.547Z",
+  "revision": "ed0b61341ee9fe17f05afcf6611b38c8fc93c491",
+  "metadata": {
+    "description": "Open-source AI tutor skill for Claude Code and Codex. Turn slides, a syllabus or a textbook into live whiteboard lessons, spaced review or a timed practice exam. Sketch a diagram for feedback, or ask “Mark my graph” and “Quiz me on what I missed”.",
+    "topics": [
+      "active-recall",
+      "agent-skills",
+      "ai-agents",
+      "ai-tutor",
+      "claude-code",
+      "claude-skills",
+      "codex",
+      "diagram",
+      "education",
+      "exam-prep",
+      "excalidraw",
+      "lecture-slides",
+      "practice-exam",
+      "spaced-repetition",
+      "spaced-review",
+      "students",
+      "study",
+      "tutoring",
+      "whiteboard",
+      "whiteboard-tutor"
+    ]
+  },
+  "results": [
+    {
+      "group": "spoken",
+      "query": "claude code whiteboard tutor in:name,description,readme",
+      "total": 944,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "THU-MAIC/OpenMAIC",
+        "molly554/whiteboard-ai-tutor",
+        "Bitshank-2338/clicky-windows",
+        "mehmetkahya0/AI-Catalog",
+        "24kchengYe/human-skill-tree",
+        "llSourcell/mathvoice",
+        "GetBindu/awesome-claude-code-and-skills",
+        "StudentSuite/awesome-skills-plugins-for-students",
+        "karanb192/awesome-claude-skills",
+        "ghimiresunil/Top-AI-Tools"
+      ]
+    },
+    {
+      "group": "spoken",
+      "query": "\"claude code\" whiteboard",
+      "total": 173,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "Matteoikarieth96/whiteboard-video-skill",
+        "fkubota/understand-mode",
+        "ericblue/visual-explainer-skill",
+        "brandonvant/claude-skill-whiteboard-explainer",
+        "LcpMarvel/feishu-whiteboard-pro",
+        "reedodev/explainer-studio",
+        "oil-oil/oil-video",
+        "inhai-wiki/feishu-whiteboard-themes",
+        "mschr703/branchloom",
+        "chutingyean/Agent-Cockpit"
+      ]
+    },
+    {
+      "group": "spoken",
+      "query": "\"claude code\" whiteboard \"lecture slides\" tutor in:name,description,readme",
+      "total": 15,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "StudentSuite/awesome-skills-plugins-for-students",
+        "EricWang1358/dsh-web-studyhub",
+        "xdelin/awesome-agent4edu",
+        "tShyshatskyi/rivendell",
+        "Cassius2584/tutor",
+        "kritagyadubey/awesome-tools",
+        "AuvroIslam/DrawExplain",
+        "Wzy-wm/draftcast",
+        "AHMAD-ARZIN-CS/chalkbyte",
+        "ryosakkkkk/alRato"
+      ]
+    },
+    {
+      "group": "spoken",
+      "query": "\"claude code\" whiteboard tutor voice skill in:name,description,readme",
+      "total": 348,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "anbeime/skill",
+        "VoltAgent/awesome-openclaw-skills",
+        "GetBindu/awesome-claude-code-and-skills",
+        "mehmetkahya0/AI-Catalog",
+        "tonyzedginidze/awesome-opensource-ai",
+        "karanb192/awesome-claude-skills",
+        "serhii-londar/open-source-mac-os-apps",
+        "ghimiresunil/Top-AI-Tools",
+        "StudentSuite/awesome-skills-plugins-for-students",
+        "aliammari1/awesome-ai-tools"
+      ]
+    },
+    {
+      "group": "spoken",
+      "query": "\"claude code\" \"whiteboard\" \"tutor\" voice skill in:name,description,readme",
+      "total": 348,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "anbeime/skill",
+        "VoltAgent/awesome-openclaw-skills",
+        "GetBindu/awesome-claude-code-and-skills",
+        "mehmetkahya0/AI-Catalog",
+        "tonyzedginidze/awesome-opensource-ai",
+        "karanb192/awesome-claude-skills",
+        "serhii-londar/open-source-mac-os-apps",
+        "ghimiresunil/Top-AI-Tools",
+        "StudentSuite/awesome-skills-plugins-for-students",
+        "aliammari1/awesome-ai-tools"
+      ]
+    },
+    {
+      "group": "spoken",
+      "query": "\"claude code\" whiteboard in:name,description",
+      "total": 149,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "Matteoikarieth96/whiteboard-video-skill",
+        "ericblue/visual-explainer-skill",
+        "brandonvant/claude-skill-whiteboard-explainer",
+        "LcpMarvel/feishu-whiteboard-pro",
+        "oil-oil/oil-video",
+        "inhai-wiki/feishu-whiteboard-themes",
+        "mschr703/branchloom",
+        "chutingyean/Agent-Cockpit",
+        "photoqiu/tldraw-skill",
+        "santmun/video-pizarra"
+      ]
+    },
+    {
+      "group": "exam",
+      "query": "\"mock exam\" \"codex\" skill study",
+      "total": 4,
+      "checked": 4,
+      "rank": null,
+      "firstTen": [
+        "rzhang569/study-guide",
+        "jerememetan/learning-skills",
+        "ReFleXAzusa/exam-sprint-skill",
+        "Qzkkkk712/class-review-skill"
+      ]
+    },
+    {
+      "group": "exam",
+      "query": "\"timed\" exam \"skill\" codex in:readme study \"graph\" \"retest\"",
+      "total": 39,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "marcelscruz/dev-resources",
+        "Piebald-AI/awesome-gemini-cli",
+        "Asdivyansh/Awesome-ChatGPT-Plugins",
+        "uhub/awesome-agent-skills",
+        "Students-of-Local/myelinate",
+        "MeesKerss/learn-graph",
+        "liangruibupt/aws-is-how",
+        "cs68614-hash/awesome-grokbot-templates",
+        "prafulsapkota/ai-theory-tutor",
+        "pjdurden/claude-skills-live"
+      ]
+    },
+    {
+      "group": "exam",
+      "query": "\"mock exams\" \"codex\" \"handwritten\" in:readme skill",
+      "total": 17,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "stevensun1005/fuxi-pdf",
+        "helixnow/deep-student",
+        "affromero/Sotto",
+        "Asdivyansh/Awesome-ChatGPT-Plugins",
+        "OPTIMETA/PAIDEIA",
+        "yzfly/awesome-dsh-skills",
+        "javitc20010326/engineering-solver-agent-kit",
+        "trofivan/berlin-b1-training",
+        "famiu/compendium",
+        "Tue-StudyOS/learnOS-tutor-skill"
+      ]
+    },
+    {
+      "group": "exam",
+      "query": "\"codex\" \"exam\" \"draw\" \"spaced repetition\" \"SKILL.md\" in:readme -awesome",
+      "total": 43,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "hesreallyhim/awesome-claude-code",
+        "karanb192/awesome-claude-skills",
+        "ai-boost/awesome-prompts",
+        "punkpeye/awesome-remote-mcp-servers",
+        "superiorlu/AITreasureBox",
+        "awesome-dsh-plugin/awesome-dsh-plugin",
+        "jaywcjlove/awesome-swift-macos-apps",
+        "AIPMAndy/awesome-openclaw-skills-CN",
+        "kritagyadubey/awesome-tools",
+        "rylena/awesome-openclaw"
+      ]
+    },
+    {
+      "group": "exam",
+      "query": "\"codex\" \"mock exam\" \"graph\" in:readme -awesome skill",
+      "total": 14,
+      "checked": 10,
+      "rank": null,
+      "firstTen": [
+        "hesreallyhim/awesome-claude-code",
+        "hades217/awesome-ai",
+        "Asdivyansh/Awesome-ChatGPT-Plugins",
+        "cssmagic/Awesome-AI",
+        "yzfly/awesome-dsh-skills",
+        "agnogad/awesome-mygo",
+        "fboaventura/awesome-starts",
+        "qjoly/stars",
+        "JefferyLee/awesome-vibe-coded-apps",
+        "EldanGS/awesome-forward-deployment-engineer"
+      ]
+    },
+    {
+      "group": "exam",
+      "query": "exam quiz study skill codex",
+      "total": 2,
+      "checked": 2,
+      "rank": 2,
+      "firstTen": [
+        "Uicky1/summarize-course-ppt",
+        "Taz33m/learnly.sh"
+      ]
+    },
+    {
+      "group": "controls",
+      "query": "claude code tutor slides",
+      "total": 17,
+      "checked": 17,
+      "rank": 17,
+      "firstTen": [
+        "ZeKaiNie/universal-examprep-skill",
+        "dymchenkko/claude-study-agent",
+        "jlu1023/socratic-tutor",
+        "DiegoRecover8/learn-everything",
+        "lukedlattermann-design/mcat-slideshow",
+        "nrobson3/claude-study-tutor",
+        "KeerthiK12/Claude-Tutor",
+        "Sreekar0919/inclusiveworld-tutor",
+        "DaisioSK/tutor-ai",
+        "anuphw/cc-research-tutorial"
+      ]
+    },
+    {
+      "group": "controls",
+      "query": "claude code tutor diagram",
+      "total": 10,
+      "checked": 10,
+      "rank": 10,
+      "firstTen": [
+        "Ishu-dev/claude-code-mods",
+        "C2H6Ethan/tutor-canvas",
+        "rowlando/codebase-tutorial",
+        "ammar-khan/claude-tutorial",
+        "obilgin212/studyvault-app",
+        "ariaz123git/tutoring-skills",
+        "Leonxlnx/BlackJ",
+        "sonalyms-arch/AI-pwered-code-explainer",
+        "shbhatnagar/deep-learn",
+        "Taz33m/learnly.sh"
+      ]
+    },
+    {
+      "group": "controls",
+      "query": "tutor sketch feedback",
+      "total": 4,
+      "checked": 4,
+      "rank": 3,
+      "firstTen": [
+        "Rashmiyr14/AI-Sketch-Tutor",
+        "dadadadas111/mathsketch-tutor",
+        "Taz33m/learnly.sh",
+        "Akhilesh-Mohanasundaram/snap-architect"
+      ]
+    },
+    {
+      "group": "controls",
+      "query": "codex skill exam graph",
+      "total": 1,
+      "checked": 1,
+      "rank": 1,
+      "firstTen": [
+        "Taz33m/learnly.sh"
+      ]
+    },
+    {
+      "group": "controls",
+      "query": "ai tutor skill whiteboard",
+      "total": 3,
+      "checked": 3,
+      "rank": 3,
+      "firstTen": [
+        "novatutor-ai/openlearn-skills",
+        "gy050415Mzs/swjtu-linalg-review",
+        "Taz33m/learnly.sh"
+      ]
+    },
+    {
+      "group": "controls",
+      "query": "study skill timed exam",
+      "total": 65,
+      "checked": 65,
+      "rank": 17,
+      "firstTen": [
+        "rzhang569/study-guide",
+        "JMET04/final-exam-study-coach",
+        "makeit-run/learn-anything",
+        "TrezzyCode/Ezstudy",
+        "gokce-koray/prince2-exam-prep",
+        "jamesmarkham03/claude-study-skills",
+        "mcle0021-debug/sauce-plan",
+        "Luca-LGY/examprep-ai",
+        "Dhi11-16/Elite_Exam",
+        "achintyadroid/exam-timetabling-ga"
+      ]
+    }
+  ],
+  "finished": "2026-12-29T15:32:33.261Z"
+}

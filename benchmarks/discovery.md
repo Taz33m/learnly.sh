@@ -1,5 +1,7 @@
 # Can a student find Learnly without its name?
 
+[Follow-up with three blind searches, a directory check and the GitHub replay](discovery/requests.md)
+
 29 December 2026 UTC · [Public revision](https://github.com/Taz33m/learnly.sh/tree/d425a931db45236cb5e92a55e2b277c18ca6bfcd) · [Search results](discovery/baseline.json) · [Repeat the check](discovery/search.mjs)
 
 **Lead with the drawing a student gets corrected.** GitHub returned Learnly third of three for [`ai tutor skill whiteboard`](https://github.com/search?q=ai+tutor+skill+whiteboard+is%3Apublic&type=repositories). Learnly fell outside the first 100 results for all four broader tutor queries below. A student who already knows the right combination of words has a much shorter route to the [example lesson](https://taz33m.github.io/learnly.sh/demo/).

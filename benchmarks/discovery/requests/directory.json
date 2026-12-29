@@ -1,0 +1,39 @@
+{
+  "started": "2026-12-29T15:34:07.827Z",
+  "result": "listing unavailable",
+  "control": {
+    "url": "https://skills.sh/api/search?q=find-skills&limit=100",
+    "searchType": "fuzzy",
+    "checked": 100,
+    "position": 1,
+    "firstThree": [
+      "vercel-labs/skills/find-skills",
+      "huaweicloud/huaweicloud-skills/huawei-cloud-find-skills",
+      "buruviqis88/agent-skills-kit/find-skills"
+    ]
+  },
+  "byName": {
+    "url": "https://skills.sh/api/search?q=learnly&limit=100",
+    "searchType": "fuzzy",
+    "checked": 49,
+    "position": null,
+    "firstThree": [
+      "learnwy/skills/english-learner",
+      "learnwy/skills/memory-manager",
+      "learnwy/skills/trae-rules-writer"
+    ]
+  },
+  "byOwner": {
+    "url": "https://skills.sh/api/search?q=learnly&limit=100&owner=Taz33m",
+    "searchType": "fuzzy",
+    "checked": 0,
+    "position": null,
+    "firstThree": []
+  },
+  "listing": {
+    "url": "https://www.skills.sh/taz33m/learnly.sh/learnly",
+    "status": 200,
+    "missingMessage": true,
+    "noindex": true
+  }
+}

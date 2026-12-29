@@ -10,18 +10,18 @@
 
 Use a study folder the student chooses. Check for an existing Learnly or whiteboard-tutor skill first and reuse it. Preserve local edits. If the student asked only for an evaluation, inspect the source and run the checks from a temporary checkout. Do not install anything for that case.
 
-With Node 22.20 or newer, run this from the study folder. The [skills CLI](https://github.com/vercel-labs/skills/tree/v1.13.1) finds `whiteboard-tutor` in the [site index](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/index.json), checks the ZIP against its SHA-256 digest and writes a project lockfile. Append `--list` to inspect the listing without installing.
-
-```sh
-npx skills@1.13.1 add https://taz33m.github.io/learnly.sh/ -a codex claude-code
-```
-
-Choose just one agent if preferred. Keep the original name if it is already installed. Do not create duplicate copies. Read the installed SKILL.md before teaching. If the agent does not see the new skill, open a fresh session in the study folder.
-
-If you need a Git commit in the lockfile, use this source instead. It installs the same tutor under the same local name.
+With Node 22.20 or newer, run this in the study folder. The [skills CLI](https://github.com/vercel-labs/skills/tree/v1.13.1) records the GitHub commit in the project lockfile. Append `--list` to preview the listing without installing.
 
 ```sh
 npx skills@1.13.1 add Taz33m/learnly.sh --skill learnly --rename whiteboard-tutor -a codex claude-code
+```
+
+Keep one or both agent names. Read the installed SKILL.md before teaching. If the agent does not see the new skill, open a fresh session in the study folder. The CLI can report public installs to [skills.sh](https://skills.sh/docs/cli). To opt out of telemetry, set `DISABLE_TELEMETRY=1` before installing.
+
+Alternatively, install directly from the website. Choose only one source. The CLI finds `whiteboard-tutor` in the [site index](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/index.json), verifies the ZIP and records its SHA-256 digest.
+
+```sh
+npx skills@1.13.1 add https://taz33m.github.io/learnly.sh/ -a codex claude-code
 ```
 
 For a manual install with Node 20 or later, download the [ZIP](https://taz33m.github.io/learnly.sh/.well-known/agent-skills/whiteboard-tutor.zip) and compare its SHA-256 with the index. Extract into an empty `.agents/skills/whiteboard-tutor/` for Codex or `.claude/skills/whiteboard-tutor/` for Claude Code. The archive has `SKILL.md` at its root. The digest detects download errors. Review the source before running it.
