@@ -3,7 +3,7 @@
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { randomBytes, createHash } from "node:crypto";
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, renameSync, rmSync, realpathSync, statSync, mkdtempSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, renameSync, rmSync, realpathSync, statSync, mkdtempSync, openSync, readSync, closeSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,12 +33,58 @@ const fail = (msg) => { console.error(msg); process.exit(1); };
 // "lesson.txt" keeps its recordings in "lesson.audio", one numbered file per spoken line
 const audioDir = (file) => join(dirname(file), stem(basename(file)) + ".audio");
 const PICTURE = /\.(png|jpe?g|webp|svg)$/i;
+
+// The player polls while a lesson is being recorded. Check just the header, even for long lines.
+function recordingProblem(path) {
+  let fd;
+  try {
+    const stat = statSync(path);
+    if (!stat.isFile()) return "is not a file";
+    if (!stat.size) return "is empty";
+    if (!/\.mp3$/i.test(path)) return;
+    fd = openSync(path, "r");
+    const head = Buffer.alloc(64);
+    let start = 0, bytes = readSync(fd, head, 0, head.length, start);
+    if (head.toString("latin1", 0, 3) === "ID3") {
+      // ID3v2 stores the tag length in four seven-bit bytes, excluding its header and optional footer.
+      start = 10 + head.subarray(6, 10).reduce((n, b) => n * 128 + b, 0) + (head[3] === 4 && (head[5] & 16) ? 10 : 0);
+      bytes = readSync(fd, head, 0, head.length, start);
+    }
+    if (bytes < 4) return "looks truncated";
+    // MPEG Layer III frame sync, version and rate indices. Index zero means a free bitrate.
+    const [sync, flags, rate, mode] = head, version = (flags >> 3) & 3, bitrate = rate >> 4, sample = (rate >> 2) & 3;
+    if (sync !== 0xff || (flags & 0xe6) !== 0xe2 || version === 1 || bitrate === 15 || sample === 3) return "has no valid MP3 header";
+    const v1 = version === 3, mono = mode >> 6 === 3;
+    const kbps = (v1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
+                     : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[bitrate];
+    const hz = [44100, 48000, 32000][sample] / (v1 ? 1 : version === 2 ? 2 : 4);
+    const frame = Math.floor((v1 ? 144000 : 72000) * kbps / hz) + ((rate >> 1) & 1);
+    if (stat.size - start < frame) return "looks truncated";
+    // voice.py's encoder includes the expected stream size in its first frame. Other encoders may omit it.
+    const tag = 4 + (v1 ? (mono ? 17 : 32) : (mono ? 9 : 17));
+    if (bytes >= tag + 16 && ["Xing", "Info"].includes(head.toString("latin1", tag, tag + 4))) {
+      const fields = head.readUInt32BE(tag + 4);
+      if ((fields & 2) && head.readUInt32BE(tag + (fields & 1 ? 12 : 8)) > stat.size - start) return "looks truncated";
+    }
+  } catch { return "cannot be read"; }
+  finally { if (fd !== undefined) closeSync(fd); }
+}
+
 /** The recordings that match what the lines say now, by line number. */
-function recordings(file, steps) {
+function recordings(file, steps, warnings, prefix = "") {
+  const dir = audioDir(file), found = {};
   let said = {};
-  try { said = JSON.parse(readFileSync(join(audioDir(file), "lines.json"), "utf8")); } catch {}
+  try { said = JSON.parse(readFileSync(join(dir, "lines.json"), "utf8")); } catch {}
   const text = Object.fromEntries(steps.filter((s) => s.type === "say").map((s) => [s.n, s.text]));
-  return Object.fromEntries(files(audioDir(file)).filter((f) => /^\d+\.(mp3|wav|m4a|ogg)$/i.test(f)).map((f) => [Number(stem(f)), f]).filter(([n, f]) => text[n] && (!said[f] || said[f][1] === text[n])));
+  for (const f of files(dir)) {
+    if (!/^\d+\.(mp3|wav|m4a|ogg)$/i.test(f)) continue;
+    const n = Number(stem(f));
+    if (!text[n] || (said?.[f] && said[f][1] !== text[n])) continue;
+    const problem = recordingProblem(join(dir, f));
+    if (problem) warnings?.push(`${prefix}${basename(dir)}/${f} ${problem}. Replace or re-record it.`);
+    else found[n] = f;
+  }
+  return found;
 }
 // Once the answer is drawn, a fix can point at its parts too
 const quiet = (l) => l.lesson.mode === "exam"; // read, not heard
@@ -54,7 +100,7 @@ function readLesson(path, part) {
   if (part) text += "---\n" + readFileSync(part, "utf8").trim() + "\n";
   const l = { file, dir, images, text, ...parse(text, { images: Object.keys(images) }) };
   if (part) for (const list of [l.problems, l.warnings]) list.splice(0, Infinity, ...list.map((p) => p.replace(/^line (\d+)/, (all, n) => (n > before ? `new part, line ${n - before}` : all))));
-  l.audio = recordings(file, l.lesson.steps);
+  l.audio = recordings(file, l.lesson.steps, l.warnings);
   l.fixes = l.fixLines = l.fixVoices = 0;
   for (const f of odd) l.warnings.push(`img/${f} cannot be shown. Convert it to PNG or JPEG`);
   // Prepared fixes: fixes/<question>-<anything>.txt
@@ -63,7 +109,7 @@ function readLesson(path, part) {
     if (!ask) { l.warnings.push(`fixes/${f} is not used: prepared fixes are named after a question, such as "${l.lesson.steps.find((s) => s.type === "ask")?.id || "id"}-hint.txt"`); continue; }
     l.fixes++;
     const r = parse(readFileSync(join(dir, "fixes", f), "utf8"), { fix: true, ids: f === `${ask.id}-answer.txt` ? answerIds(ask) : ask.ids, graphs: ask.graphs, images: Object.keys(images), silent: quiet(l) });
-    l.fixLines += r.lesson.steps.length; l.fixVoices += Object.keys(recordings(join(dir, "fixes", f), r.lesson.steps)).length;
+    l.fixLines += r.lesson.steps.length; l.fixVoices += Object.keys(recordings(join(dir, "fixes", f), r.lesson.steps, l.warnings, "fixes/")).length;
     for (const p of r.problems) l.problems.push(`fixes/${f}: ${p}`);
   }
   return l;
@@ -349,7 +395,7 @@ function serve() {
       if (rest[0] === "format.mjs") return send(200, TYPES[".mjs"], readFileSync(join(HERE, "format.mjs")));
       if (rest[0] === "file") {
         const [, id, kind, name] = rest, l = find(id);
-        if (!["img", "audio"].includes(kind) || !TYPES[extname(name).toLowerCase()]) return send(404, "text/plain", "Not found");
+        if (!["img", "audio"].includes(kind) || !TYPES[extname(name).toLowerCase()] || (kind === "audio" && l.audio[Number(stem(name))] !== name)) return send(404, "text/plain", "Not found");
         return media(TYPES[extname(name).toLowerCase()], readFileSync(join(kind === "img" ? join(l.dir, "img") : audioDir(l.file), basename(name))));
       }
       const handler = api[`${req.method} ${rest[0]}`];
