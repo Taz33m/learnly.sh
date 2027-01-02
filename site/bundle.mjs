@@ -14,7 +14,8 @@ export function bundle(skill, out, recordings) {
     LICENSE: readFileSync(join(skill, "../../LICENSE")),
   };
   // Never sweep a study folder, tool cache or a student's drafts into the package.
-  for (const path of ["README.md", "agents/openai.yaml", "player/index.html", "scripts/learnly.mjs",
+  for (const path of ["README.md", "JANE-STREET-LICENSE.md", "references/authoring.md", "references/mastery.md",
+    "scripts/mastery.mjs", "agents/openai.yaml", "player/index.html", "scripts/learnly.mjs",
     "scripts/format.mjs", "scripts/handoff.mjs", "scripts/voice.py"]) {
     files[path] = readFileSync(join(skill, path));
   }

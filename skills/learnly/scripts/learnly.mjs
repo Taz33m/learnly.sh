@@ -8,7 +8,8 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "./format.mjs";
-import { handoff } from "./handoff.mjs";
+import { advance, assessment, fingerprint, mastery } from "./mastery.mjs";
+import { handoff, readHistory } from "./handoff.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.LEARNLY_HOME || join(homedir(), ".learnly");
@@ -16,7 +17,9 @@ const STATE = join(HOME, "server.json");
 const DAY = 86400000;
 // Identical installs may have different file timestamps.
 const VERSION = createHash("sha256").update(readFileSync(join(HERE, "learnly.mjs")))
-  .update(readFileSync(join(HERE, "format.mjs"))).digest("hex");
+  .update(readFileSync(join(HERE, "format.mjs")))
+  .update(readFileSync(join(HERE, "mastery.mjs")))
+  .update(readFileSync(join(HERE, "handoff.mjs"))).digest("hex");
 const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg",
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
@@ -133,18 +136,25 @@ export function schedule(prev, outcome, now = Date.now()) {
 /** Work out an idea again from its whole history, after a mark was corrected. */
 const replay = (log) => log.reduce((x, e) => ({ ...schedule(x, e.outcome, Date.parse(e.at)), log: [...(x?.log || []), e] }), null);
 function remember(l, step, entry) {
-  const h = load("history.json", {}), course = l.lesson.course, concept = step.concept, key = `${course}/${concept}`, prev = h[key];
-  const log = [...(prev?.log || []), { at: new Date().toISOString(), prompt: step.prompt, lesson: lessonId(l.file), ...entry }].slice(-50);
-  h[key] = { course, concept, ...schedule(prev, entry.outcome), log };
+  const h = readHistory(HOME), course = l.lesson.course, concept = step.concept, key = `${course}/${concept}`, prev = h[key];
+  const item = fingerprint(step.prompt);
+  const log = [...(prev?.log || []), { at: new Date().toISOString(), prompt: step.prompt, lesson: lessonId(l.file),
+    item, mode: l.lesson.mode || "lesson", questionId: step.id, ...entry }];
+  let checkpoint = prev?.checkpoint;
+  while (log.length > 50) checkpoint = advance(checkpoint, log.shift());
+  h[key] = { course, concept, ...schedule(prev, entry.outcome), log, checkpoint };
+  h[key].mastery = mastery(h[key]);
   save("history.json", h);
 }
 /** Ideas to bring back today, the least practised first. */
 function dueList(course, all) {
   const tonight = new Date().setHours(24, 0, 0, 0);
   const tried = (x) => x.log.filter((l) => l.outcome !== "skipped"), daysSeen = (x) => new Set(tried(x).map((l) => new Date(l.at).toDateString())).size;
-  const list = Object.values(load("history.json", {})).filter((x) => (all || x.due < tonight) && (!course || x.course === course)).sort((a, b) => daysSeen(a) - daysSeen(b) || a.due - b.due);
+  const list = Object.values(readHistory(HOME)).filter((x) => (all || x.due < tonight) && (!course || x.course === course)).sort((a, b) => daysSeen(a) - daysSeen(b) || a.due - b.due);
   return (all ? list : list.slice(0, 8)).map((x) => ({ course: x.course, concept: x.concept, daysPractised: daysSeen(x), due: new Date(x.due).toDateString(),
-    lastTimes: x.log.slice(-3).reverse().map(({ at, outcome, prompt, wrote, wantedHelpWith, sure, mistake, helped, picture }) => ({ when: new Date(at).toDateString(), outcome, question: prompt, theyWrote: wrote || undefined, wantedHelpWith, howSure: sure, mistake, helped, picture })) }));
+    mastery: mastery(x),
+    lastTimes: x.log.slice(-3).reverse().map(({ at, outcome, prompt, wrote, wantedHelpWith, sure, mistake, helped, picture, source, attempt, revealed, verdict, points, worth, tags, misconception }) => ({
+      source, attempt, revealed, verdict, points, worth, tags, misconception, when: new Date(at).toDateString(), outcome, question: prompt, theyWrote: wrote || undefined, wantedHelpWith, howSure: sure, mistake, helped, picture })) }));
 }
 
 function serve(foreground) {
@@ -201,16 +211,28 @@ function serve(foreground) {
   };
   const late = (lesson) => [...answers.values()].find((a) => (!lesson || a.lesson === lesson) && a.taken && !a.remind && Date.now() - a.taken > 300000 && open(a) && a.event.event !== "finished");
 
-  const outcomeOf = (a, verdict) => (verdict === "right" ? (a.sure === "guess" || a.attempt > 1 || a.hints ? "shaky" : "right") : verdict === "partly" ? "shaky" : "missed");
+  const outcomeOf = (a, verdict) => (verdict === "right" ? (a.sure === "guess" || a.attempt > 1 || a.hints || a.reply?.tags?.includes("assisted") ? "shaky" : "right") : verdict === "partly" ? "shaky" : "missed");
   /** Put a judged answer in the student's history. A second mark for the same answer corrects the first. */
-  const record = (a, outcome, mistake) => {
-    if (a.recorded === outcome && !mistake) return;
+  const record = (a, outcome, mistake, selfVerdict) => {
     const { l, step } = question(a.lesson, a.q), prior = latestHint.get(hintKey(a));
     const hint = a.hints && prior?.at <= a.at ? prior : undefined;
+    const source = a.blank ? "blank" : a.event.event === "shown" ? "shown" : a.wantsHint ? "hint" : selfVerdict ? "self" : "tutor";
+    const verdict = selfVerdict ?? a.reply?.verdict;
+    const result = { source, outcome, verdict, mistake, attempt: a.attempt, hints: a.hints ?? 0,
+      revealed: !!(a.revealed || a.reply?.ref), points: a.reply?.points ?? (selfVerdict && a.event.worth
+        ? { right: a.event.worth, partly: a.event.worth / 2, wrong: 0 }[selfVerdict] : undefined), worth: a.event.worth,
+      tags: a.reply?.tags, misconception: a.reply?.misconception };
     if (a.recorded) {
-      const h = load("history.json", {}), key = Object.keys(h).find((k) => h[k].log?.some((e) => e.answer === a.id));
-      if (key) { h[key] = { ...h[key], ...replay(h[key].log.map((e) => (e.answer === a.id ? { ...e, outcome, mistake: outcome === "right" ? undefined : mistake || e.mistake } : e))) }; save("history.json", h); }
-    } else remember(l, step, { answer: a.id, outcome, mistake: mistake || (outcome === "right" ? undefined : hint?.mistake), wrote: a.wrote || undefined, wantedHelpWith: hint?.wrote || undefined, sure: a.sure, helped: a.hints ? true : undefined, picture: a.picture });
+      const h = readHistory(HOME), idea = h[l.lesson.course + "/" + step.concept];
+      if (idea?.log.some(e => e.answer === a.id)) {
+        const log = idea.log.map(e => e.answer !== a.id ? e : { ...e, ...result,
+          mistake: outcome === "right" ? undefined : mistake || e.mistake });
+        Object.assign(idea, replay(log));
+        idea.mastery = mastery(idea);
+        save("history.json", h);
+      }
+    } else remember(l, step, { ...result, answer: a.id, mistake: mistake || (outcome === "right" ? undefined : hint?.mistake),
+      wrote: a.wrote || undefined, wantedHelpWith: hint?.wrote || undefined, sure: a.sure, helped: a.hints ? true : undefined, picture: a.picture });
     mark(a.lesson, a.q, outcome); keep({ ...a, recorded: outcome });
   };
   const outgoing = (l, id, done = {}) => l.lesson.steps.map((s) => s.type === "ask" ? { type: "ask", id: s.id, kind: s.kind, prompt: s.prompt, points: s.points, done: done[s.id] } : { ...s, audio: l.audio[s.n] && `file/${id}/audio/${l.audio[s.n]}` });
@@ -288,7 +310,8 @@ function serve(foreground) {
     "POST self": ({ answer, got }) => {
       const a = get(answer);
       if (a.recorded) return { outcome: a.recorded }; // a tutor may have marked it while the comparison was open
-      const outcome = outcomeOf(a, got); record(a, outcome); return { outcome };
+      if (!["right", "partly", "wrong"].includes(got)) throw new Error("Choose a self-check result.");
+      const outcome = outcomeOf(a, got); record(a, outcome, undefined, got); return { outcome };
     },
     // "Show me": the prepared answer, straight away
     "POST show": ({ id, q, text, hints }) => {
@@ -296,13 +319,13 @@ function serve(foreground) {
       record(a, "missed");
       return { ref: step.ref, board: step.refBoard, steps: prepared(l, step, "answer") };
     },
-    "POST skip": ({ id, q }) => { const { l, step } = question(id, q); remember(l, step, { outcome: "skipped" }); mark(id, q, "skipped"); return {}; },
+    "POST skip": ({ id, q }) => { const { l, step } = question(id, q); remember(l, step, { outcome: "skipped", source: "skip" }); mark(id, q, "skipped"); return {}; },
     "POST handin": ({ id, answers: sent, blank, expected, minutes }) => {
       const l = find(id);
       const blanks = blank.map((q) => { // a blank has an id too, so the answer can be explained on its board
         const { step } = question(id, q), a = randomBytes(5).toString("hex"), was = [...answers.values()].filter((x) => x.lesson === id && x.q === q && x.held && !x.revealed).at(-1);
         if (was) { keep({ ...was, revealed: true }); drop(was.id); }
-        remember(l, step, { answer: a, outcome: "missed", mistake: "left blank" }); mark(id, q, "missed");
+        remember(l, step, { answer: a, source: "blank", outcome: "missed", mistake: "left blank", points: step.points && 0, worth: step.points }); mark(id, q, "missed");
         return keep({ id: a, lesson: id, q, at: Date.now(), blank: true, onPaper: true, recorded: "missed", event: { event: "answer", id: a, question: step.prompt, worth: step.points, theyErased: was ? was.wrote || "a drawing" : undefined, correctAnswer: step.ref } });
       });
       const list = sent.map(get).filter(Boolean), paper = [...list, ...blanks].map((a) => a.id);
@@ -312,7 +335,7 @@ function serve(foreground) {
       return { ...handed, blanks: Object.fromEntries(blanks.map((a) => [a.q, a.id])) };
     },
     "GET marks": ({ answers: ids }) => ({ marks: ids.split(",").map(get).filter((a) => a && marked(a)).map((a) => { const { step } = question(a.lesson, a.q); return { q: a.q, say: a.reply?.say, verdict: verdictOf(a), points: pointsOf(a), steps: a.reply?.steps || [], ref: step.ref, board: step.refBoard }; }) }),
-    "POST finished": ({ id }) => { const x = load("library.json", {})[id]; return send(id, "finished", { lesson: x.title, mode: x.mode, results: x.done || {}, unanswered: unanswered(x), about: "right: alone and sure. shaky: with a hint, a second try or a guess", note: "Reply with one closing sentence, or bring back what they missed with --then." }); },
+    "POST finished": ({ id }) => { const x = load("library.json", {})[id]; return send(id, "finished", { lesson: x.title, mode: x.mode, results: x.done || {}, unanswered: unanswered(x), about: "These are practice results, including self-checks. Use progress for verified levels.", note: "Reply with one closing sentence, or bring back what they missed with --then." }); },
     "GET drafts": ({ id }) => {
       const l = find(id);
       return Object.fromEntries(l.lesson.steps.filter((s) => s.type === "ask").map((s) => [s.id, { answer: s.refBoard,
@@ -357,7 +380,7 @@ function serve(foreground) {
       timer = setTimeout(w.finish, Math.min(600, Number(seconds) || 45) * 1000);
       req.on("close", () => { clearTimeout(timer); waiters.delete(w); });
     }),
-    "POST respond": async ({ answer, verdict: judged, points, say, mistake, fix, then }) => {
+    "POST respond": async ({ answer, verdict: judged, points, say, mistake, evidence, misconception, fix, then }) => {
       const a = get(answer);
       if (!a) throw new Error(`Nothing with the id "${answer}" is waiting`);
       if (a.revealed && !(a.onPaper && (!a.recorded || a.reply))) {
@@ -369,6 +392,12 @@ function serve(foreground) {
       if (points !== undefined && !(points >= 0 && points <= worth)) throw new Error(`That question is worth ${worth}, so --points goes from 0 to ${worth}`);
       const given = points === undefined ? judged : points === worth ? "right" : points ? "partly" : "wrong", verdict = a.blank ? "wrong" : a.wantsHint && given !== "right" ? "unclear" : given; // asking for a hint is never a mark against them
       if (mistake && !isAnswer) throw new Error("--mistake is remembered with an answer. Use the id of the answer that showed it");
+      const observed = assessment(evidence, misconception);
+      if (observed.tags.length || misconception) {
+        if (!isAnswer || a.wantsHint || a.blank || verdict === "unclear") throw new Error("Evidence requires a graded student answer.");
+        if (observed.tags.includes("unfamiliar") && verdict !== "wrong") throw new Error("Unfamiliar requires a wrong answer.");
+        if (misconception && verdict === "right") throw new Error("Record a misconception only on a miss or partial answer.");
+      }
       lastWait[a.lesson] = Date.now();
       if (isAnswer && !verdict) throw new Error(`An answer needs --verdict right, partly, wrong or unclear${worth ? `, or --points out of ${worth}` : ""}`);
       const onPaper = a.held || a.onPaper;
@@ -379,7 +408,7 @@ function serve(foreground) {
       const ids = [...(a.ids || step.ids), ...(showAnswer ? answerIds(step) : [])];
       const steps = fix ? spoken(l, fix, ids, { ...step.graphs, ...a.graphs }) : [];
       if (then) grow(a.lesson, then);
-      const b = keep({ ...a, seen: false, reply: { verdict: isAnswer ? verdict : undefined, points: earned, say, mistake, steps, board: showAnswer ? step.refBoard : [], ref: showAnswer ? step.ref : undefined } });
+      const b = keep({ ...a, seen: false, reply: { ...observed, verdict: isAnswer ? verdict : undefined, points: earned, say, mistake, steps, board: showAnswer ? step.refBoard : [], ref: showAnswer ? step.ref : undefined } });
       if (isAnswer && b.reply.verdict !== "unclear" && !a.held) record(b, outcomeOf(b, verdict), mistake);
       if (a.held) return { delivered: "kept until they hand it in", lesson: a.lesson };
       for (let t = 0; t < 30 && !get(answer).seen && !a.onPaper; t++) await new Promise((r) => setTimeout(r, 100)); // the page looks every second
@@ -564,7 +593,9 @@ learnly look <fix.txt> --on <id>                 your reply as it will look on t
 learnly open [lesson.txt]      play it, or show the home page. --later leaves it at the top of the home page instead
 learnly wait [lesson.txt | --lesson <id>]  what the student does next (returns within 45 seconds)
 learnly respond <id> --say "One line" [--verdict right|partly|wrong|unclear] [--points 3] [--mistake "In a few words"] [--fix fix.txt] [--then part.txt] [--wait]
+                               [--evidence apply,novel,recall] [--misconception short-id]
                                --say - reads it from standard input, so the shell leaves $8 and $x^2$ alone
+learnly progress <course>      verified skill levels and qualifying checks without student work
 learnly handoff <course>       priorities for one course without raw answers. --example uses synthetic data
 learnly due [course] [--all]   ideas to bring back, the least practised first
 Add --session to open or look to require a running foreground player.
@@ -573,7 +604,7 @@ learnly stop                   close the player`;
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2), o = options(rest);
-  if (cmd === "handoff") return out(handoff(HOME, rest));
+  if (cmd === "handoff" || cmd === "progress") return out(handoff(HOME, rest, cmd));
   if (cmd === "serve") return serve(false);
   if (cmd === "session") {
     const started = await ensureServer(true);
@@ -614,9 +645,10 @@ async function main() {
     return out(await wait(id));
   }
   if (cmd === "respond") {
+    if (["evidence", "misconception"].some(key => key in o && !o[key])) fail(HELP);
     if (o.say === "-") o.say = readFileSync(0, "utf8").trim();
     if (!o._[0] || !["right", "partly", "wrong", "unclear", undefined].includes(o.verdict) || !o.say) fail(HELP);
-    const sent = await call("respond", { answer: o._[0], verdict: o.verdict, points: o.points === undefined ? undefined : Number(o.points), say: o.say, mistake: o.mistake, fix: o.fix && resolve(o.fix), then: o.then && resolve(o.then) });
+    const sent = await call("respond", { answer: o._[0], verdict: o.verdict, points: o.points === undefined ? undefined : Number(o.points), say: o.say, mistake: o.mistake, evidence: o.evidence, misconception: o.misconception, fix: o.fix && resolve(o.fix), then: o.then && resolve(o.then) });
     return out(o.wait ? { ...sent, next: await wait(sent.lesson) } : sent);
   }
   if (cmd === "due") { const due = dueList(o._[0], o.all), more = due.length || o.all ? 0 : dueList(o._[0], true).length; return out({ due, note: more ? `Nothing is due today. ${more} idea${more > 1 ? "s come" : " comes"} back later: add --all to see` : undefined }); }

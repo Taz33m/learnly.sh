@@ -1,6 +1,6 @@
 // Every mode, played silently in one Chrome by a pretend student and a pretend tutor.
 import { playerAddress } from "./private-player.mjs";
-import { chromium } from "playwright-core";
+import { launch, useAssetCache } from "./browser.mjs";
 import { execFile } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url)), CLI = join(here, "../skill
 const only = process.argv[2], shots = process.env.SHOTS, tests = [], test = (name, f) => tests.push([name, f]);
 const GRAPH = '@ page "Rent"\n@ axes g 80 160 600 440 xrange=0,10 yrange=0,20\n@ curve d "20 - 2x" on=g\n@ curve s "2 + x" on=g color=red\n';
 
-const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+const browser = await launch();
 async function run(name, f) {
   const dir = mkdtempSync(join(tmpdir(), "learnly-modes-")), env = { ...process.env, LEARNLY_HOME: join(dir, "home"), LEARNLY_NO_BROWSER: "1" }, wrong = [];
   const runCli = (...a) => new Promise((r, x) => execFile("node", [CLI, ...a], { env }, (e, o, se) => (e ? x(new Error(a[0] + ": " + (se || o || e.message).trim())) : r(JSON.parse(o)))));
@@ -22,6 +22,7 @@ async function run(name, f) {
   const pipe = (text, ...a) => new Promise((r, x) => execFile("node", [CLI, ...a], { env }, (e, o, se) => (e ? x(new Error(a[0] + ": " + (se || o || e.message).trim())) : r(JSON.parse(o)))).stdin.end(text));
   const put = (file, text) => { const p = join(dir, file); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return p; };
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }), p = await context.newPage(); p.setDefaultTimeout(20000);
+  await useAssetCache(context);
   p.on("pageerror", (e) => wrong.push("page error: " + e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/Permissions policy|ERR_CONNECTION_REFUSED/.test(m.text())) wrong.push("console: " + m.text()); });
   await p.addInitScript(() => {
@@ -219,5 +220,7 @@ test("one voice at a time, and one lesson by any path", async (t) => {
 });
 
 const wanted = tests.filter(([n]) => !only || n.includes(only)), results = [], left = [...wanted];
-await Promise.all(Array.from({ length: availableParallelism() * 2 }, async () => { for (let x; (x = left.shift());) results.push(await run(...x)); })); // no more at once than this computer can play
+const workers = Number(process.env.LEARNLY_TEST_WORKERS ?? availableParallelism() * 2);
+if (!Number.isSafeInteger(workers) || workers < 1) throw new Error("LEARNLY_TEST_WORKERS must be a positive integer");
+await Promise.all(Array.from({ length: Math.min(workers, wanted.length) }, async () => { for (let x; (x = left.shift());) results.push(await run(...x)); })); // no more at once than this computer can play
 await browser.close(); process.exit(results.every(Boolean) ? 0 : 1);

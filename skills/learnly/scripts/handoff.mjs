@@ -1,5 +1,6 @@
 // A new tutor needs priorities, not copies of the student's work.
 import { readFileSync } from "node:fs";
+import { independent, mastery } from "./mastery.mjs";
 import { join } from "node:path";
 
 function day(ms) {
@@ -24,12 +25,15 @@ export function summarize(history, course, now = Date.now()) {
     if (!outcomes.includes(last?.outcome)) throw new Error("Unknown study outcome in history.");
     // Be conservative if an older record classifies a guess or assisted answer as right.
     const outcome = last.outcome === "right" && (last.helped || last.sure === "guess") ? "shaky" : last.outcome;
-    const reason = outcome === "skipped" ? "unattempted" : outcome === "missed" ? "missed"
+    const reason = last.source === "self" ? "self-checked"
+      : last.source === "hint" ? "hint" : last.source === "shown" ? "shown" : last.source === "blank" ? "blank"
+      : outcome === "skipped" ? "unattempted" : outcome === "missed" ? "missed"
       : last.helped ? "hint" : last.sure === "guess" ? "guess"
-      : outcome === "right" ? "independent" : "needs-practice";
+      : last.attempt > 1 ? "retry" : last.tags?.includes("assisted") ? "assisted"
+      : independent(last) ? "independent" : outcome === "right" ? "unverified" : "needs-practice";
     counts[outcome]++;
     const due = day(idea.due);
-    ideas.push({ concept: idea.concept, outcome, reason, due, dueToday: due <= today });
+    ideas.push({ concept: idea.concept, outcome, reason, due, dueToday: due <= today, ...(last.source && { level: mastery(idea).level }) });
   }
   // Prefer due ideas over early practice. Among those due, start with unfinished work.
   // A skipped question gives no evidence of failure or mastery.
@@ -53,19 +57,28 @@ export function example() {
     "databases/many-to-many": { course: "databases", concept: "many-to-many", due: local(3),
       log: [{ outcome: "shaky", helped: true }] },
     "databases/junction-table": { course: "databases", concept: "junction-table", due: local(5),
-      log: [{ outcome: "right" }] },
+      log: [{ outcome: "right", source: "tutor", verdict: "right", attempt: 1 }] },
   }, "databases", local(3)), source: "example" };
 }
 
-export function handoff(home, args) {
-  if (args.length !== 1 || !args[0] || (args[0].startsWith("-") && args[0] !== "--example")) {
-    throw new Error("Usage: learnly handoff <course> | learnly handoff --example");
+export function readHistory(home) {
+  try {
+    const history = JSON.parse(readFileSync(join(home, "history.json"), "utf8"));
+    if (!history || typeof history !== "object" || Array.isArray(history)) throw new Error();
+    return history;
+  } catch (e) {
+    if (e.code === "ENOENT") return {};
+    throw new Error("Cannot read Learnly history. Check the file before starting another review.");
   }
-  if (args[0] === "--example") return example();
-  let history = {};
-  try { history = JSON.parse(readFileSync(join(home, "history.json"), "utf8")); }
-  catch (e) {
-    if (e.code !== "ENOENT") throw new Error("Cannot read Learnly history. Check the file before starting another review.");
-  }
-  return summarize(history, args[0]);
+}
+
+export function handoff(home, args, cmd = "handoff") {
+  if (cmd === "handoff" && args.length === 1 && args[0] === "--example") return example();
+  if (args.length !== 1 || !args[0] || args[0].startsWith("--")) throw new Error("Usage: learnly " + cmd + " <course>");
+  const course = args[0], history = readHistory(home), summary = summarize(history, course);
+  if (cmd !== "progress") return summary;
+  const skills = Object.values(history).filter(x => x.course === course)
+    .map(x => ({ concept: x.concept, ...mastery(x) }))
+    .sort((a, b) => a.concept.localeCompare(b.concept, "en"));
+  return { version: 1, course, skills };
 }

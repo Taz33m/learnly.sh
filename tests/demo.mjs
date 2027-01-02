@@ -1,5 +1,5 @@
 // Exercise the published static player with no tutor or server API.
-import { chromium } from "playwright-core";
+import { launch, useAssetCache } from "./browser.mjs";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,7 @@ const origin = process.env.LEARNLY_SITE || "http://127.0.0.1/learnly.sh/";
 let browser;
 try {
   if (!process.env.LEARNLY_SITE) await import("../site/build.mjs");
-  browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+  browser = await launch();
   await Promise.all([play(false), play(true), retry(), homepage()]);
 } finally {
   await browser?.close();
@@ -20,6 +20,7 @@ async function visit(mobile) {
     viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     isMobile: mobile, hasTouch: mobile,
   });
+  await useAssetCache(page.context());
   page.setDefaultTimeout(45000);
   if (!process.env.LEARNLY_SITE) await page.route(origin + "**", route => {
     const file = route.request().url().slice(origin.length).split("#")[0];
