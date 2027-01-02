@@ -879,7 +879,7 @@ function askStudent(step, id) {
       tell("A", r.say, here); tellSteps(r.steps); if (r.ref) tell("A", "A full answer: " + r.ref, here);
       if (r.verdict === "unclear") { if (d.hint) { d.hints++; d.hint = false; } return form(r.say); }
       if (r.verdict !== "right" && d.attempt === 1) { d.attempt = 2; d.sure = undefined; return form(r.say + " Try once more."); }
-      settle(r.verdict === "right" ? (d.sure === "guess" || d.attempt > 1 || d.hints ? "shaky" : "right") : r.verdict === "partly" ? "shaky" : "missed", rich("div", "say " + r.verdict, r.say), r.ref && rich("p", "", "A full answer: " + r.ref));
+      settle(r.verdict === "right" ? (d.sure === "guess" || d.attempt > 1 || d.hints || r.tags?.includes("assisted") ? "shaky" : "right") : r.verdict === "partly" ? "shaky" : "missed", rich("div", "say " + r.verdict, r.say), r.ref && rich("p", "", "A full answer: " + r.ref));
     };
     // Once they have seen the answer there is no going back to a first try, even after a pause
     const showMe = async () => {

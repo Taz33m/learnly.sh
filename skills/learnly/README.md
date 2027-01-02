@@ -17,3 +17,7 @@ Give your agent lecture slides or notes. Two voices teach one idea, then stop wh
 The included [database lesson](examples/linking-tables/lesson.txt) has recorded narration. New voice recordings need a one-time model download of about 340 MB. Silent practice exams skip that step. The board uses online libraries. Your agent provider can see the material you share with it.
 
 [Setup and offline checks](https://taz33m.github.io/learnly.sh/setup.md) · [Project and limitations](https://github.com/Taz33m/learnly.sh) · [MIT license](https://github.com/Taz33m/learnly.sh/blob/main/LICENSE)
+
+## Check progress
+
+Ask the tutor to show progress or run `node scripts/learnly.mjs progress <course>`. Read the [evidence guide](references/mastery.md) for the promotion rules. The [teaching policy](SKILL.md) adapts Jane Street’s Socratic Tutor under its [MIT license](JANE-STREET-LICENSE.md).

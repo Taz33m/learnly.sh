@@ -1,7 +1,7 @@
 // Plays whole lessons start to finish in a silent browser, as both the student and the tutor.
 // node tests/smoke.mjs [lesson.txt ...]   (needs Chrome; the example lesson by default)
 import { playerAddress } from "./private-player.mjs";
-import { chromium } from "playwright-core";
+import { launch, useAssetCache } from "./browser.mjs";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,8 +16,9 @@ async function play(file) {
   const env = { ...process.env, LEARNLY_HOME: mkdtempSync(join(tmpdir(), "learnly-smoke-")), LEARNLY_NO_BROWSER: "1" }, wrong = [], ok = (c, m) => { if (!c) wrong.push(m); };
   const cli = (...a) => new Promise((r, x) => execFile("node", [CLI, ...a], { env }, (e, o, se) => (e ? x(new Error(se || o || e.message)) : r(JSON.parse(o)))));
   const { lesson } = parse(readFileSync(file, "utf8")), asks = lesson.steps.filter((s) => s.type === "ask"), says = lesson.steps.filter((s) => s.type === "say");
-  const url = playerAddress(env.LEARNLY_HOME, await cli("open", file)), b = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+  const url = playerAddress(env.LEARNLY_HOME, await cli("open", file)), b = await launch();
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.setDefaultTimeout(60000);
+  await useAssetCache(p.context());
   p.on("pageerror", (e) => wrong.push("page error: " + e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/Permissions policy/.test(m.text())) wrong.push("console: " + m.text()); });
   await p.addInitScript(() => {

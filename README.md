@@ -66,6 +66,12 @@ Look for two questions, four prepared hints and answers, no warnings and all rec
 | Many-to-many relationships | Needed a hint | Draw a new relationship today |
 | Junction tables | Correct independently | Revisit in two days |
 
+## Check what you can do independently
+
+Ask “Help me master linking tables from these notes. Show my progress before we start.” The tutor can place you with a few questions, ask you to defend a drawing, and finish with a mixed assessment. Say “harder”, “easier”, “just tell me” or “show progress” at any time. Quick lessons and silent practice exams still work on their own.
+
+Run `node scripts/learnly.mjs progress databases` from the skill folder for one course's evidence summary. A null level means unassessed. Two distinct, fresh, tutor-checked applications including uncued recall qualify for level 4. Level 5 also needs explanation, transfer and an edge case. The tutor judges those observations. The runtime checks eligibility, repeat prompts and attempts. Self-checks and older grades still guide review but cannot certify mastery. See the [evidence guide](skills/learnly/references/mastery.md) and [Jane Street attribution](skills/learnly/JANE-STREET-LICENSE.md).
+
 ## Pick up where you left off
 
 Suppose you drew the whole demand curve correctly but marked the wrong shortage. In your next study session, ask for a question about concert tickets instead of housing. Learnly uses spaced repetition to bring back the idea that cost you marks. You can also ask for a silent practice exam and turn your mistakes into the next review.
@@ -99,3 +105,5 @@ The suite builds the site, [installs the packaged tutor](benchmarks/installation
 When reporting a problem, include your OS, Node version, command and a short invented example. Leave student work and private course materials out.
 
 [MIT license](LICENSE) · [Excalidraw](https://github.com/excalidraw/excalidraw) · [MathJax](https://github.com/mathjax/MathJax) · [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) · [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk)
+
+Browser tests default to installed Chrome. Set `LEARNLY_BROWSER` for a local Chromium executable, `LEARNLY_TEST_WORKERS` to limit concurrent mode tests, or `LEARNLY_ASSET_HAR` to replay a trusted Playwright recording of esm.sh and jsDelivr assets. Only external assets are replayed. Missing requests use the live network.

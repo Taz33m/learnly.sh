@@ -65,7 +65,8 @@ try {
   assert.deepEqual([check.ok, check.questions, check.fixes, check.warnings], [true, 2, 4, []]);
   assert.equal(check.voice, "19 of 19 lines recorded, and 6 of 6 in fixes");
   assert.equal((await lesson("handoff", "--example")).review[0].concept, "many-to-many");
-  console.log("PASS installed example and review handoff");
+  assert.deepEqual((await lesson("progress", "databases")).skills, []);
+  console.log("PASS installed example, progress and review handoff");
   const smoke = fileURLToPath(new URL("smoke.mjs", import.meta.url));
   const result = await run(process.execPath, [smoke], { env: { ...process.env, LEARNLY_SKILL_DIR: installed } });
   console.log(result.stdout.trim());
